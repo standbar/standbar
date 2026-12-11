@@ -1,13 +1,30 @@
 import AppKit
+import Combine
 import CoreGraphics
 import Foundation
 
 struct DayRecord: Codable, Equatable {
-    var stand: TimeInterval = 0   // seconds
-    var walk: TimeInterval = 0    // seconds
+    var stand: TimeInterval = 0         // seconds, all standing time
+    var walk: TimeInterval = 0          // seconds
+    var manualStand: TimeInterval = 0   // seconds, the part of `stand` started by hand (no desk)
+
+    init(stand: TimeInterval = 0, walk: TimeInterval = 0, manualStand: TimeInterval = 0) {
+        self.stand = stand
+        self.walk = walk
+        self.manualStand = manualStand
+    }
+
+    // Older history has no `manualStand`.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        stand = try c.decodeIfPresent(TimeInterval.self, forKey: .stand) ?? 0
+        walk = try c.decodeIfPresent(TimeInterval.self, forKey: .walk) ?? 0
+        manualStand = try c.decodeIfPresent(TimeInterval.self, forKey: .manualStand) ?? 0
+    }
 }
 
-/// Counts standing time (from the desk height) and walking time (from the stopwatch), per day.
+/// Counts standing time (from the desk height, or started by hand without a desk)
+/// and walking time (from the stopwatch), per day.
 final class ActivityTracker: ObservableObject {
     let desk: DeskController
     private let defaults = UserDefaults.standard
@@ -34,6 +51,11 @@ final class ActivityTracker: ObservableObject {
     @Published private(set) var watchElapsed: TimeInterval
     private var watchLast: Date
 
+    // Standing by hand, for when no desk is connected
+    @Published private(set) var manualStanding: Bool
+    @Published private(set) var manualElapsed: TimeInterval   // counted standing time since it was started
+    private var deskSub: AnyCancellable?
+
     private var lastTick = Date()
     private var ticksSinceSave = 0
     private var timer: Timer?
@@ -53,11 +75,18 @@ final class ActivityTracker: ObservableObject {
         watchRunning = defaults.bool(forKey: "watchRunning")
         watchElapsed = defaults.double(forKey: "watchElapsed")
         watchLast = defaults.object(forKey: "watchLast") as? Date ?? Date()
+        manualStanding = defaults.bool(forKey: "manualStanding")
+        manualElapsed = defaults.double(forKey: "manualElapsed")
 
         // App was quit while walking: credit the gap if it's short, otherwise just pause.
         if watchRunning, Date().timeIntervalSince(watchLast) > 2 * 3600 {
             watchRunning = false
             saveWatch()
+        }
+        // Same for standing by hand. The gap itself is never counted (see tick).
+        if manualStanding, Date().timeIntervalSince(defaults.object(forKey: "manualLast") as? Date ?? .distantPast) > 2 * 3600 {
+            manualStanding = false
+            saveManual()
         }
 
         let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
@@ -69,6 +98,7 @@ final class ActivityTracker: ObservableObject {
             guard let self else { return }
             self.tick()
             if self.watchRunning { self.pauseWatch() }   // don't count walking while the Mac sleeps
+            if self.manualStanding { self.stopManualStanding() }   // nor standing that nobody can see
         }
         // Display off / lid closed, and fast user switching
         nc.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in self?.screenAsleep = true }
@@ -83,6 +113,13 @@ final class ActivityTracker: ObservableObject {
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             self?.tick()
             self?.saveDays()
+            self?.saveManual()
+        }
+
+        // A desk that connects takes over from standing by hand, so time isn't counted twice.
+        deskSub = desk.$state.removeDuplicates().sink { [weak self] state in
+            guard let self, state == .connected, self.manualStanding else { return }
+            DispatchQueue.main.async { self.stopManualStanding() }
         }
     }
 
@@ -94,9 +131,11 @@ final class ActivityTracker: ObservableObject {
         return 95
     }
 
-    /// The desk is up (whether or not anyone is there).
+    var deskConnected: Bool { desk.state == .connected }
+
+    /// The desk is up, or standing was started by hand (whether or not anyone is there).
     var isStanding: Bool {
-        desk.state == .connected && (desk.heightCm ?? 0) >= threshold
+        deskConnected ? (desk.heightCm ?? 0) >= threshold : manualStanding
     }
 
     /// Nobody seems to be at the Mac: screen off or locked, or no input for a while.
@@ -149,15 +188,32 @@ final class ActivityTracker: ObservableObject {
         if idle != userIdle {
             userIdle = idle
             // Take back the idle minutes that were counted before we noticed nobody was there.
-            if idle, isStanding { rec.stand = max(0, rec.stand - min(idleSeconds, TimeInterval(idlePauseMin * 60))) }
+            if idle, isStanding {
+                let back = min(idleSeconds, TimeInterval(idlePauseMin * 60))
+                rec.stand = max(0, rec.stand - back)
+                if manualStanding {
+                    rec.manualStand = max(0, rec.manualStand - back)
+                    manualElapsed = max(0, manualElapsed - back)
+                }
+            }
         }
         let gap = now.timeIntervalSince(lastTick)
-        if isCountingStand, gap > 0, gap < 90 { rec.stand += gap }   // ignore sleep gaps
+        if isCountingStand, gap > 0, gap < 90 {   // ignore sleep gaps
+            rec.stand += gap
+            if manualStanding {
+                rec.manualStand += gap
+                manualElapsed += gap
+            }
+        }
         lastTick = now
 
         if rec != days[key] { days[key] = rec }
         ticksSinceSave += 1
-        if ticksSinceSave >= 15 { saveDays(); if watchRunning { saveWatch() } }
+        if ticksSinceSave >= 15 {
+            saveDays()
+            if watchRunning { saveWatch() }
+            if manualStanding { saveManual() }
+        }
     }
 
     private func saveDays() {
@@ -173,6 +229,33 @@ final class ActivityTracker: ObservableObject {
         defaults.set(watchElapsed, forKey: "watchElapsed")
         defaults.set(watchLast, forKey: "watchLast")
     }
+
+    private func saveManual() {
+        defaults.set(manualStanding, forKey: "manualStanding")
+        defaults.set(manualElapsed, forKey: "manualElapsed")
+        defaults.set(Date(), forKey: "manualLast")
+    }
+
+    // MARK: Standing by hand
+
+    /// Starts counting standing time without a desk. Does nothing while a desk is connected.
+    func startManualStanding() {
+        guard !manualStanding, !deskConnected else { return }
+        tick()
+        manualStanding = true
+        manualElapsed = 0
+        saveManual()
+    }
+
+    func stopManualStanding() {
+        guard manualStanding else { return }
+        tick()
+        manualStanding = false
+        saveManual()
+        saveDays()
+    }
+
+    func toggleManualStanding() { manualStanding ? stopManualStanding() : startManualStanding() }
 
     // MARK: Stopwatch
 

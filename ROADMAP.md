@@ -2,22 +2,10 @@
 
 Planned, not built yet. In rough order:
 
-1. [Track without a desk connection](#track-without-a-desk-connection): start standing or walking by hand.
-2. [UI polish](#ui-polish) for the Mac app.
-3. [Sign-in and sync with Firebase](#sign-in-and-sync-with-firebase), across Macs and later phones.
-4. [iOS and Android apps](#ios-and-android-apps).
-5. Ongoing: [Jiecang desk support](#jiecang-desk-support-experimental-needs-a-real-desk-to-test) needs testing on a real desk.
-
-## Track without a desk connection
-
-**Goal:** Standbar is useful even when no desk is connected: the desk is out of range, has no Bluetooth, or the user has none (a manual standing desk, a desk converter, a standing mat, a walking pad).
-
-- **Start standing / Stop standing** button in the menu when no desk is connected. While it's on, standing time counts the same way as with a desk, including the pauses when the Mac is locked, asleep or idle.
-- **Walking** already works without a desk (the stopwatch); keep it that way and make it as prominent as standing in this mode.
-- When a desk connects, its height takes over and the manual standing mode ends, so time isn't counted twice.
-- Reminders still work, and their "Stand up" action starts the manual standing mode instead of moving the desk.
-- Optional: a setting "I don't have a Bluetooth desk" that hides the connection and height controls.
-- Optional: mark manual time in History, so people can tell it from time measured by the desk.
+1. [UI polish](#ui-polish) for the Mac app.
+2. [Sign-in and sync with Firebase](#sign-in-and-sync-with-firebase), across Macs and later phones.
+3. [iOS and Android apps](#ios-and-android-apps).
+4. Ongoing: [Jiecang desk support](#jiecang-desk-support-experimental-needs-a-real-desk-to-test) needs testing on a real desk.
 
 ## UI polish
 
@@ -70,7 +58,7 @@ Work Macs: some companies don't allow personal apps or sending data (even just d
 **Goal:** Standbar on the phone. Control the desk over Bluetooth when you're near it, start walking from the phone, and see your goals and history from anywhere.
 
 - **Desk control:** phones can talk to the desk directly over Bluetooth (Core Bluetooth on iOS, the Android BLE API), using the same Linak and Jiecang protocols as `DeskDrivers.swift`.
-- **Tracking:** the manual standing and walking modes (see [Track without a desk connection](#track-without-a-desk-connection)) work on the phone too.
+- **Tracking:** the manual standing and walking modes (Start standing and the walking stopwatch, as in the Mac app) work on the phone too.
 - **Sync:** needs [Sign-in and sync with Firebase](#sign-in-and-sync-with-firebase) first, so phone and Mac share goals and history.
 - **Phone extras worth considering:** a home screen or lock screen widget with today's progress, and reminders as phone notifications.
 - **Tech choice, to decide:** native apps (SwiftUI for iOS, which can reuse much of the Mac code, and Kotlin with Jetpack Compose for Android) or one cross-platform codebase (React Native or Flutter).

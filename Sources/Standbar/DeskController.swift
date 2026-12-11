@@ -18,10 +18,31 @@ final class DeskController: NSObject, ObservableObject {
     @Published private(set) var found: [Found] = []
     @Published private(set) var reading: HeightReading?
     @Published private(set) var brandName: String?
+    /// Moving to a saved height (not hold-to-move).
+    @Published private(set) var isMoving = false
 
     @Published var baseCm: Double { didSet { defaults.set(baseCm, forKey: "base") } }
     @Published var sit: Double?   { didSet { defaults.set(sit, forKey: "sit") } }
     @Published var stand: Double? { didSet { defaults.set(stand, forKey: "stand") } }
+
+    /// "I don't have a Bluetooth desk": Bluetooth isn't used at all, so macOS doesn't ask for it.
+    @Published var noDesk: Bool {
+        didSet {
+            guard noDesk != oldValue else { return }
+            defaults.set(noDesk, forKey: "noDesk")
+            if noDesk {
+                central?.stopScan()
+                disconnect()
+                found = []
+                state = .idle
+                status = "Not connected"
+            } else if central == nil {
+                central = CBCentralManager(delegate: self, queue: .main)
+            } else {
+                centralManagerDidUpdateState(central!)
+            }
+        }
+    }
 
     var heightCm: Double? {
         switch reading {
@@ -36,7 +57,7 @@ final class DeskController: NSObject, ObservableObject {
     var deviceName: String { peripheral?.name ?? "desk" }
 
     private let defaults = UserDefaults.standard
-    private var central: CBCentralManager!
+    private var central: CBCentralManager?
     private var peripheral: CBPeripheral?
     private var driver: DeskDriver?
     private var holdTimer: Timer?
@@ -52,15 +73,16 @@ final class DeskController: NSObject, ObservableObject {
         baseCm = defaults.object(forKey: "base") as? Double ?? 62.0
         sit = defaults.object(forKey: "sit") as? Double
         stand = defaults.object(forKey: "stand") as? Double
+        noDesk = defaults.bool(forKey: "noDesk")
         super.init()
-        central = CBCentralManager(delegate: self, queue: .main)
+        if !noDesk { central = CBCentralManager(delegate: self, queue: .main) }
     }
 
     // MARK: Connection
 
     /// Reconnects to the remembered desk, or scans for desks nearby.
     func connect() {
-        guard central.state == .poweredOn else { return }
+        guard !noDesk, let central, central.state == .poweredOn else { return }
         userDisconnected = false
         if let id = savedDeskID, let p = central.retrievePeripherals(withIdentifiers: [id]).first {
             connect(to: p)
@@ -70,7 +92,7 @@ final class DeskController: NSObject, ObservableObject {
     }
 
     func startScan() {
-        guard central.state == .poweredOn else { return }
+        guard !noDesk, let central, central.state == .poweredOn else { return }
         found = []
         state = .scanning
         status = "Looking for desks…"
@@ -80,13 +102,14 @@ final class DeskController: NSObject, ObservableObject {
         for p in central.retrieveConnectedPeripherals(withServices: Self.allServices) { add(p, brand: "Desk") }
         DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in
             guard let self, self.state == .scanning else { return }
-            self.central.stopScan()
+            self.central?.stopScan()
             self.state = .idle
             self.status = self.found.isEmpty ? "No desk found. Is it nearby and awake?" : "Choose your desk"
         }
     }
 
     func connect(to p: CBPeripheral) {
+        guard !noDesk, let central else { return }
         central.stopScan()
         userDisconnected = false
         peripheral = p
@@ -99,7 +122,7 @@ final class DeskController: NSObject, ObservableObject {
     func disconnect() {
         userDisconnected = true
         stopAll()
-        if let p = peripheral { central.cancelPeripheralConnection(p) }
+        if let p = peripheral { central?.cancelPeripheralConnection(p) }
     }
 
     func forgetDesk() {
@@ -120,6 +143,7 @@ final class DeskController: NSObject, ObservableObject {
         reading = nil
         holdTimer?.invalidate(); holdTimer = nil
         moveTimer?.invalidate(); moveTimer = nil
+        isMoving = false
     }
 
     // MARK: Moving
@@ -144,6 +168,7 @@ final class DeskController: NSObject, ObservableObject {
     func stopAll() {
         holdTimer?.invalidate(); holdTimer = nil
         moveTimer?.invalidate(); moveTimer = nil
+        if isMoving { isMoving = false }
         guard let d = ready else { return }
         d.stop()
         status = "Connected to \(deviceName)"
@@ -166,8 +191,17 @@ final class DeskController: NSObject, ObservableObject {
         }
         RunLoop.main.add(t, forMode: .common)
         moveTimer = t
+        isMoving = true
         t.fire()
     }
+
+    #if DEBUG
+    /// For menu snapshots only: pretend a desk is connected at this height.
+    func debugFakeConnected(heightCm: Double) {
+        state = .connected
+        reading = .absolute(heightCm)
+    }
+    #endif
 
     func saveSit() { sit = heightCm }
     func saveStand() { stand = heightCm }
@@ -177,6 +211,7 @@ final class DeskController: NSObject, ObservableObject {
 
 extension DeskController: CBCentralManagerDelegate {
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
+        guard !noDesk else { return }
         switch central.state {
         case .poweredOn:
             state = .idle
@@ -228,7 +263,7 @@ extension DeskController: CBCentralManagerDelegate {
         state = .idle
         status = "Disconnected"
         // Desk went to sleep or out of range: quietly try again (connect requests don't time out).
-        if !userDisconnected, p.identifier == savedDeskID {
+        if !userDisconnected, !noDesk, p.identifier == savedDeskID {
             state = .connecting
             status = "Reconnecting…"
             central.connect(p, options: nil)
@@ -248,7 +283,7 @@ extension DeskController: CBPeripheralDelegate {
             driver = JiecangDriver(peripheral: p)
         } else {
             status = "This doesn't look like a supported desk"
-            central.cancelPeripheralConnection(p)
+            central?.cancelPeripheralConnection(p)
             return
         }
         brandName = driver?.brandName

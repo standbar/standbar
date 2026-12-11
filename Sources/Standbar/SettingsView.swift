@@ -15,26 +15,30 @@ struct SettingsView: View {
             Section("Daily goals") {
                 minutesField("Stand for", value: $tracker.standGoalMin)
                 minutesField("Walk for", value: $tracker.walkGoalMin)
-                Text("Standing time is counted while the app is connected to the desk and the desk is above the standing height. Walking time comes from the stopwatch.")
+                Text(desk.noDesk
+                     ? "Standing time is counted between Start standing and Stop standing. Walking time comes from the stopwatch."
+                     : "Standing time is counted while the desk is connected and above the standing height. Without a desk connection, use Start standing in the menu. Walking time comes from the stopwatch.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
-            Section("Standing detection") {
-                Toggle("Set standing height automatically", isOn: $tracker.autoThreshold)
-                if tracker.autoThreshold {
-                    LabeledContent("Counts as standing above") {
-                        Text(String(format: "%.1f cm", tracker.threshold)).monospacedDigit()
-                    }
-                    Text(desk.sit != nil && desk.stand != nil
-                         ? "Halfway between your Sit and Stand heights."
-                         : "95 cm until you save Sit and Stand heights.")
-                        .font(.caption).foregroundStyle(.secondary)
-                } else {
-                    LabeledContent("Counts as standing above") {
-                        HStack(spacing: 4) {
-                            TextField("", value: $tracker.manualThreshold, format: .number.precision(.fractionLength(1)))
-                                .frame(width: 64).multilineTextAlignment(.trailing)
-                            Text("cm")
+            if !desk.noDesk {
+                Section("Standing detection") {
+                    Toggle("Set standing height automatically", isOn: $tracker.autoThreshold)
+                    if tracker.autoThreshold {
+                        LabeledContent("Counts as standing above") {
+                            Text(String(format: "%.1f cm", tracker.threshold)).monospacedDigit()
+                        }
+                        Text(desk.sit != nil && desk.stand != nil
+                             ? "Halfway between your Sit and Stand heights."
+                             : "95 cm until you save Sit and Stand heights.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    } else {
+                        LabeledContent("Counts as standing above") {
+                            HStack(spacing: 4) {
+                                TextField("", value: $tracker.manualThreshold, format: .number.precision(.fractionLength(1)))
+                                    .frame(width: 64).multilineTextAlignment(.trailing)
+                                Text("cm")
+                            }
                         }
                     }
                 }
@@ -45,7 +49,7 @@ struct SettingsView: View {
                     Text("Never").tag(0)
                     ForEach([2, 5, 10, 15, 30], id: \.self) { Text("\($0) min").tag($0) }
                 }
-                Text("Standing time also pauses while the screen is asleep or locked, even if the desk is up. Activity means keyboard, mouse or trackpad input.")
+                Text("Standing time also pauses while the screen is asleep or locked, even if the desk is up. Activity means keyboard, mouse or trackpad input. Standing started by hand stops when the Mac goes to sleep.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
@@ -81,28 +85,41 @@ struct SettingsView: View {
                             launchAtLogin = SMAppService.mainApp.status == .enabled
                         }
                     }
-                Toggle("Show height in menu bar", isOn: $showHeight)
+                if !desk.noDesk {
+                    Toggle("Show height in menu bar", isOn: $showHeight)
+                }
             }
 
             Section("Desk") {
-                LabeledContent("Desk type") {
-                    Text(desk.brandName ?? "Not connected").foregroundStyle(.secondary)
-                }
-                if desk.usesBaseHeight {
-                    LabeledContent("Lowest height of your desk") {
-                        HStack(spacing: 4) {
-                            TextField("", value: $desk.baseCm, format: .number.precision(.fractionLength(1)))
-                                .frame(width: 64).multilineTextAlignment(.trailing)
-                            Text("cm")
-                        }
+                Toggle("I don't have a Bluetooth desk", isOn: $desk.noDesk)
+                if desk.noDesk {
+                    Text("Hides the desk controls and doesn't use Bluetooth. Track standing with Start standing in the menu, for example with a manual standing desk, a desk converter or a walking pad.")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    LabeledContent("Desk type") {
+                        Text(desk.brandName ?? "Not connected").foregroundStyle(.secondary)
                     }
-                    Text("If the shown height doesn't match a tape measure, lower the desk all the way and enter what you measure.")
+                    if desk.usesBaseHeight {
+                        LabeledContent("Lowest height of your desk") {
+                            HStack(spacing: 4) {
+                                TextField("", value: $desk.baseCm, format: .number.precision(.fractionLength(1)))
+                                    .frame(width: 64).multilineTextAlignment(.trailing)
+                                Text("cm")
+                            }
+                        }
+                        Text("If the shown height doesn't match a tape measure, lower the desk all the way and enter what you measure.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Text("Supported: Linak (IKEA Idåsen and others), and experimentally Jiecang-based desks with Bluetooth (Uplift with the Uplift Connect adapter, Desky and others).")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                Text("Supported: Linak (IKEA Idåsen and others), and experimentally Jiecang-based desks with Bluetooth (Uplift with the Uplift Connect adapter, Desky and others).")
-                    .font(.caption).foregroundStyle(.secondary)
                 HStack {
-                    Button("Forget desk") { desk.forgetDesk() }
+                    if !desk.noDesk {
+                        if desk.state == .connected {
+                            Button("Disconnect") { desk.disconnect() }
+                        }
+                        Button("Forget desk") { desk.forgetDesk() }
+                    }
                     Spacer()
                     Button("Reset today's progress", role: .destructive) { confirmReset = true }
                 }

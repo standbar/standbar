@@ -36,7 +36,7 @@ struct HistoryView: View {
 
                 summary(days)
 
-                chart(title: "Standing", days: days, value: \.stand, goal: tracker.standGoal)
+                chart(title: "Standing", days: days, value: \.stand, goal: tracker.standGoal, byHand: \.manualStand)
                 chart(title: "Walking", days: days, value: \.walk, goal: tracker.walkGoal)
 
                 table(days)
@@ -89,15 +89,34 @@ struct HistoryView: View {
 
     // MARK: Charts
 
-    private func chart(title: String, days: [Day], value: KeyPath<DayRecord, TimeInterval>, goal: TimeInterval) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.headline)
+    /// `byHand`: the part of `value` tracked by hand rather than by the desk, drawn lighter on top.
+    private func chart(title: String, days: [Day], value: KeyPath<DayRecord, TimeInterval>, goal: TimeInterval,
+                       byHand: KeyPath<DayRecord, TimeInterval>? = nil) -> some View {
+        let anyByHand = byHand.map { k in days.contains { $0.rec[keyPath: k] > 0 } } ?? false
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(title).font(.headline)
+                Spacer()
+                if anyByHand {
+                    HStack(spacing: 4) {
+                        RoundedRectangle(cornerRadius: 2).fill(Color.accentColor.opacity(0.4)).frame(width: 10, height: 10)
+                        Text("Tracked by hand").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
             Chart {
                 ForEach(days) { d in
                     let v = d.rec[keyPath: value]
-                    BarMark(x: .value("Day", d.date, unit: .day), y: .value("Minutes", v / 60))
-                        .foregroundStyle(goal > 0 && v >= goal ? Color.green : Color.accentColor)
+                    let hand = byHand.map { min(v, d.rec[keyPath: $0]) } ?? 0
+                    let color = goal > 0 && v >= goal ? Color.green : Color.accentColor
+                    BarMark(x: .value("Day", d.date, unit: .day), y: .value("Minutes", (v - hand) / 60))
+                        .foregroundStyle(color)
                         .cornerRadius(3)
+                    if hand > 0 {
+                        BarMark(x: .value("Day", d.date, unit: .day), y: .value("Minutes", hand / 60))
+                            .foregroundStyle(color.opacity(0.4))
+                            .cornerRadius(3)
+                    }
                 }
                 if goal > 0 {
                     RuleMark(y: .value("Goal", goal / 60))
@@ -143,21 +162,28 @@ struct HistoryView: View {
                 HStack {
                     Text(Calendar.current.isDateInToday(d.date) ? "Today" : d.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    cell(d.rec.stand, goal: tracker.standGoal)
+                    cell(d.rec.stand, goal: tracker.standGoal, byHand: d.rec.manualStand)
                     cell(d.rec.walk, goal: tracker.walkGoal)
                 }
                 .padding(.vertical, 5)
                 Divider()
             }
+            if days.contains(where: { $0.rec.manualStand >= 60 }) {
+                Text("* includes time tracked by hand, without the desk. Hover for details.")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .padding(.top, 6)
+            }
         }
     }
 
-    private func cell(_ v: TimeInterval, goal: TimeInterval) -> some View {
+    private func cell(_ v: TimeInterval, goal: TimeInterval, byHand: TimeInterval = 0) -> some View {
         let met = goal > 0 && v >= goal
-        return Text(v > 0 ? formatMinutes(v) + (met ? " ✓" : "") : "–")
+        let hand = byHand >= 60
+        return Text(v > 0 ? formatMinutes(v) + (hand ? "*" : "") + (met ? " ✓" : "") : "–")
             .monospacedDigit()
             .foregroundStyle(met ? Color.green : v > 0 ? .primary : .secondary)
             .frame(width: 120, alignment: .trailing)
+            .help(hand ? "\(formatMinutes(min(byHand, v))) of this was tracked by hand" : "")
     }
 }
 
