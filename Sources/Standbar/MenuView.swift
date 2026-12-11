@@ -10,6 +10,7 @@ struct DeskView: View {
     @State private var keyMonitor: Any?
     @State private var heldKey: UInt16?
     @State private var pillHovered = false
+    @AppStorage(GoalsHint.dismissedStorageKey) private var goalsHintDismissed = false
 
     private var on: Bool { desk.state == .connected }
 
@@ -99,12 +100,13 @@ struct DeskView: View {
     /// Desks found by a search, and what went wrong if connecting failed.
     @ViewBuilder private var connectionDetails: some View {
         let showStatus = desk.status != "Not connected" && desk.state != .connecting && desk.state != .scanning
-        if showStatus || !desk.found.isEmpty {
+        if showStatus || !desk.found.isEmpty || desk.showPairingHint {
             VStack(alignment: .leading, spacing: 8) {
                 if showStatus {
                     Text(desk.status).font(Theme.font(14)).foregroundStyle(Theme.textMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                if desk.showPairingHint { pairingHint }
                 if !desk.found.isEmpty {
                     Card(padding: EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16)) {
                         VStack(spacing: 0) {
@@ -129,6 +131,21 @@ struct DeskView: View {
                 }
             }
         }
+    }
+
+    /// A desk only shows up, or connects the first time, while it's in pairing mode.
+    private var pairingHint: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Icon.bluetooth.view(size: 20).foregroundStyle(Theme.link)
+            (Text("Desk not showing up? ").font(Theme.font(14, .bold)).foregroundColor(Theme.text)
+             + Text("Press the Bluetooth button on your desk's control until its light flashes blue.")
+                .font(Theme.font(14)).foregroundColor(Theme.textSecondary))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.surfaceQuiet))
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Desk
@@ -244,8 +261,29 @@ struct DeskView: View {
                     Text(String(format: "Standing counts above %.1f cm", tracker.threshold))
                         .font(Theme.font(14)).foregroundStyle(Theme.textMuted)
                 }
+                if GoalsHint.isVisible(dismissed: goalsHintDismissed) { goalsHint }
             }
         }
+    }
+
+    /// Points new users to their goals. Opening Settings or the × dismisses it for good.
+    private var goalsHint: some View {
+        HStack(spacing: 0) {
+            Text("Set your goals in").font(Theme.font(14)).foregroundStyle(Theme.textSecondary)
+            OpenWindowButton(title: "Settings", systemImage: "slider.horizontal.3", id: "settings",
+                             windowTitle: SettingsView.windowTitle, showsIcon: false)
+                .buttonStyle(TextButtonStyle())
+            Spacer(minLength: 0)
+            Button { withAnimation(.easeOut(duration: 0.2)) { goalsHintDismissed = true } } label: {
+                Icon.x.view(size: 14)
+            }
+            .buttonStyle(IconButtonStyle())
+            .help("Dismiss")
+            .accessibilityLabel("Dismiss tip")
+        }
+        .padding(.leading, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.surfaceQuiet))
     }
 
     // MARK: Walking

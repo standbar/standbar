@@ -20,6 +20,10 @@ final class DeskController: NSObject, ObservableObject {
     @Published private(set) var brandName: String?
     /// Moving to a saved height (not hold-to-move).
     @Published private(set) var isMoving = false
+    /// Show "press the Bluetooth button on your desk": while setting up a desk for the first
+    /// time, when a search finds nothing, when connecting fails, or when a reconnect takes long.
+    /// Not during a quick automatic reconnect to the remembered desk.
+    @Published private(set) var showPairingHint = false
 
     @Published var baseCm: Double { didSet { defaults.set(baseCm, forKey: "base") } }
     @Published var sit: Double?   { didSet { defaults.set(sit, forKey: "sit") } }
@@ -36,6 +40,7 @@ final class DeskController: NSObject, ObservableObject {
                 found = []
                 state = .idle
                 status = "Not connected"
+                showPairingHint = false
             } else if central == nil {
                 central = CBCentralManager(delegate: self, queue: .main)
             } else {
@@ -96,6 +101,7 @@ final class DeskController: NSObject, ObservableObject {
         found = []
         state = .scanning
         status = "Looking for desks…"
+        showPairingHint = true
         // Some desks don't advertise their service, so scan everything and filter.
         central.scanForPeripherals(withServices: nil, options: nil)
         // Also list desks macOS is already connected to (they stop advertising).
@@ -116,11 +122,18 @@ final class DeskController: NSObject, ObservableObject {
         p.delegate = self
         state = .connecting
         status = "Connecting to \(p.name ?? "desk")…"
+        showPairingHint = p.identifier != savedDeskID
         central.connect(p, options: nil)
+        // Connect requests don't time out; if it's taking long, the desk may need pairing again.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+            guard let self, self.state == .connecting, self.peripheral === p else { return }
+            self.showPairingHint = true
+        }
     }
 
     func disconnect() {
         userDisconnected = true
+        showPairingHint = false
         stopAll()
         if let p = peripheral { central?.cancelPeripheralConnection(p) }
     }
@@ -201,6 +214,13 @@ final class DeskController: NSObject, ObservableObject {
         state = .connected
         reading = .absolute(heightCm)
     }
+
+    func debugFakeSearching() {
+        noDesk = false
+        state = .scanning
+        status = "Looking for desks…"
+        showPairingHint = true
+    }
     #endif
 
     func saveSit() { sit = heightCm }
@@ -216,6 +236,7 @@ extension DeskController: CBCentralManagerDelegate {
         case .poweredOn:
             state = .idle
             status = "Not connected"
+            showPairingHint = false
             if savedDeskID != nil { connect() }
         case .unauthorized:
             state = .unauthorized
@@ -256,6 +277,7 @@ extension DeskController: CBCentralManagerDelegate {
         resetLink()
         state = .idle
         status = "Could not connect: \(error?.localizedDescription ?? "unknown error")"
+        showPairingHint = true
     }
 
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {
@@ -266,6 +288,7 @@ extension DeskController: CBCentralManagerDelegate {
         if !userDisconnected, !noDesk, p.identifier == savedDeskID {
             state = .connecting
             status = "Reconnecting…"
+            showPairingHint = false
             central.connect(p, options: nil)
         }
     }
@@ -297,6 +320,7 @@ extension DeskController: CBPeripheralDelegate {
             state = .connected
             savedDeskID = p.identifier
             status = "Connected to \(deviceName)"
+            showPairingHint = false
             d.didBecomeReady()
         }
     }

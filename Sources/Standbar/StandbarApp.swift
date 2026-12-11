@@ -12,6 +12,7 @@ struct StandbarApp: App {
         DebugSnapshot.runIfRequested()
         #endif
         Self.migrateSettings()
+        GoalsHint.recordFirstLaunch()
         let desk = DeskController()
         let tracker = ActivityTracker(desk: desk)
         _desk = StateObject(wrappedValue: desk)
@@ -70,10 +71,13 @@ struct OpenWindowButton: View {
     let systemImage: String
     let id: String
     let windowTitle: String
+    var showsIcon = true
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Button {
+            // Opening Settings, from anywhere, means the "set your goals" hint has done its job.
+            if id == "settings" { GoalsHint.dismiss() }
             // Close the menu bar dropdown first, otherwise it stays on top of the new window.
             let dropdown = NSApp.keyWindow
             dropdown?.close()
@@ -90,8 +94,28 @@ struct OpenWindowButton: View {
                 }
             }
         } label: {
-            Label(title, systemImage: systemImage)
+            if showsIcon { Label(title, systemImage: systemImage) } else { Text(title) }
         }
+    }
+}
+
+/// "Set your goals in Settings", shown under Today until it's dismissed, Settings is opened,
+/// or a day has passed since Standbar was first opened.
+enum GoalsHint {
+    private static let firstLaunchKey = "firstLaunch", dismissedKey = "goalsHintDismissed"
+    static let dismissedStorageKey = dismissedKey
+
+    static func recordFirstLaunch() {
+        let d = UserDefaults.standard
+        if d.object(forKey: firstLaunchKey) == nil { d.set(Date().timeIntervalSince1970, forKey: firstLaunchKey) }
+    }
+
+    static func dismiss() { UserDefaults.standard.set(true, forKey: dismissedKey) }
+
+    static func isVisible(dismissed: Bool, now: Date = Date()) -> Bool {
+        guard !dismissed else { return false }
+        let first = UserDefaults.standard.object(forKey: firstLaunchKey) as? Double ?? now.timeIntervalSince1970
+        return now.timeIntervalSince1970 - first < 24 * 60 * 60
     }
 }
 

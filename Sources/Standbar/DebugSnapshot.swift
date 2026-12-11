@@ -28,6 +28,8 @@ enum DebugSnapshot {
             }
         }
         shoot("nodesk")
+        desk.debugFakeSearching()
+        shoot("searching")
         desk.debugFakeConnected(heightCm: 112.4)
         shoot("connected")
         exit(0)
