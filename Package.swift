@@ -2,9 +2,9 @@
 import PackageDescription
 
 let package = Package(
-    name: "DeskControl",
+    name: "Standbar",
     platforms: [.macOS(.v13)],
     targets: [
-        .executableTarget(name: "DeskControl", path: "Sources/DeskControl")
+        .executableTarget(name: "Standbar", path: "Sources/Standbar")
     ]
 )

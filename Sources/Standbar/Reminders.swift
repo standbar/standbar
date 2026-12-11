@@ -116,7 +116,7 @@ final class Reminders: NSObject, ObservableObject, UNUserNotificationCenterDeleg
     func sendTest() {
         if permission == .notDetermined { requestPermission() }
         let b = behindLines()
-        send(title: "Desk Control reminder (test)",
+        send(title: "Standbar reminder (test)",
              body: b.lines.isEmpty ? "You're on track right now. Reminders will look like this." : b.lines.joined(separator: "\n"))
     }
 

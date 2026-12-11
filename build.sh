@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds Desk Control.app and DeskControl.dmg.
+# Builds Standbar.app and Standbar.dmg.
 #
 #   ./build.sh                 signed with your Developer ID + notarized + stapled, if a Developer ID
 #                              certificate is in the keychain (opens cleanly on any Mac)
@@ -8,10 +8,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-APP_NAME="Desk Control"
+APP_NAME="Standbar"
 BUILD=build
 APP="$BUILD/$APP_NAME.app"
-DMG="$BUILD/DeskControl.dmg"
+DMG="$BUILD/Standbar.dmg"
 # Default: the first Developer ID Application identity in the keychain, else ad-hoc.
 if [[ -z "${SIGN_ID+x}" ]]; then
   SIGN_ID="$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application:[^"]*\)".*/\1/p' | head -1)"
@@ -21,11 +21,11 @@ NOTARY_PROFILE="${NOTARY_PROFILE-deskcontrol}"
 
 echo "▸ Compiling (Apple silicon + Intel)…"
 swift build -c release --arch arm64 --arch x86_64
-BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/DeskControl"
+BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/Standbar"
 
 echo "▸ Assembling app bundle…"
 rm -rf "$BUILD"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/DeskControl"
+cp "$BIN" "$APP/Contents/MacOS/Standbar"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 swift scripts/make-icon.swift "$BUILD"
 iconutil -c icns "$BUILD/AppIcon.iconset" -o "$APP/Contents/Resources/AppIcon.icns"

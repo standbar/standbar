@@ -1,4 +1,4 @@
-# Desk Control: roadmap
+# Standbar: roadmap
 
 ## Later: sync between Macs with Firebase
 
@@ -7,7 +7,7 @@
 **Why Firebase rather than iCloud:** iCloud only syncs Macs signed into the same Apple ID, and many people use a work Mac with a different Apple ID (or none).
 
 ### Setup to do in the Firebase console
-1. Create a project, e.g. `desk-control`. Google Analytics can stay off.
+1. Create a project, e.g. `standbar`. Google Analytics can stay off.
 2. Go to **Build → Authentication → Get started → Sign-in method** and enable **Email/Password**.
 3. Go to **Build → Firestore Database → Create database**. Pick a nearby location (e.g. `europe-west`) and choose **production mode**.
 4. Go to **Project settings → Your apps** and add a **Web app** (`</>`). Firebase Hosting isn't needed.
@@ -35,7 +35,7 @@ Work Macs: some companies don't allow personal apps or sending data (even just d
 
 ## Jiecang desk support (experimental, needs a real desk to test)
 
-The app now has a second driver for Jiecang-based desks with Bluetooth: Uplift with the *Uplift Connect* adapter, Desky, Omnidesk, Maidesite and others. The code is in `Sources/DeskControl/DeskDrivers.swift`. The protocol comes from community projects (librick/uplift-ble, C-Lock/desk_control, uplift_desk_controller_app, gabe565's Uplift wiki) and **hasn't been tested on real hardware**.
+The app now has a second driver for Jiecang-based desks with Bluetooth: Uplift with the *Uplift Connect* adapter, Desky, Omnidesk, Maidesite and others. The code is in `Sources/Standbar/DeskDrivers.swift`. The protocol comes from community projects (librick/uplift-ble, C-Lock/desk_control, uplift_desk_controller_app, gabe565's Uplift wiki) and **hasn't been tested on real hardware**.
 
 **What it does**
 - Detects the desk by Bluetooth service `FF12` (characteristics `FF01` / `FF02`) or `FE60` (characteristics `FE61` / `FE62`).

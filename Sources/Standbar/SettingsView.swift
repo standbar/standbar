@@ -2,7 +2,7 @@ import ServiceManagement
 import SwiftUI
 
 struct SettingsView: View {
-    static let windowTitle = "Desk Control Settings"
+    static let windowTitle = "Standbar Settings"
     @ObservedObject var desk: DeskController
     @ObservedObject var tracker: ActivityTracker
     @ObservedObject var reminders: Reminders
@@ -54,7 +54,7 @@ struct SettingsView: View {
                 if reminders.enabled {
                     if reminders.permission == .denied {
                         HStack {
-                            Label("Notifications are turned off for Desk Control.", systemImage: "exclamationmark.triangle")
+                            Label("Notifications are turned off for Standbar.", systemImage: "exclamationmark.triangle")
                                 .foregroundStyle(.orange)
                             Spacer()
                             Button("Open Settings") { reminders.openNotificationSettings() }

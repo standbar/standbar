@@ -1,4 +1,4 @@
-# Desk Control
+# Standbar
 
 A small macOS menu bar app for Bluetooth standing desks. It moves your desk, tracks how long you stand and walk each day, and reminds you when you fall behind your goals.
 
@@ -25,8 +25,8 @@ If you have a Jiecang-based desk, please try it and [open an issue](../../issues
 
 ## Install
 
-1. Download `DeskControl.dmg` from the [latest release](../../releases/latest).
-2. Open it and drag **Desk Control** into **Applications**.
+1. Download `Standbar.dmg` from the [latest release](../../releases/latest).
+2. Open it and drag **Standbar** into **Applications**.
 3. Open the app. It appears in the menu bar, not the Dock. Allow Bluetooth access when macOS asks.
 4. Click the menu bar icon, then **Connect to desk**, and pick your desk.
 
@@ -49,11 +49,11 @@ The code layout:
 
 | File | What it does |
 |---|---|
-| `Sources/DeskControl/DeskDrivers.swift` | Bluetooth protocol for each desk brand |
-| `Sources/DeskControl/DeskController.swift` | Scanning, connecting and moving the desk |
-| `Sources/DeskControl/ActivityTracker.swift` | Standing and walking time, goals and the stopwatch |
-| `Sources/DeskControl/Reminders.swift` | Notifications when you're behind |
-| `Sources/DeskControl/*View.swift`, `DeskControlApp.swift` | The menu bar UI and the Settings and History windows |
+| `Sources/Standbar/DeskDrivers.swift` | Bluetooth protocol for each desk brand |
+| `Sources/Standbar/DeskController.swift` | Scanning, connecting and moving the desk |
+| `Sources/Standbar/ActivityTracker.swift` | Standing and walking time, goals and the stopwatch |
+| `Sources/Standbar/Reminders.swift` | Notifications when you're behind |
+| `Sources/Standbar/*View.swift`, `StandbarApp.swift` | The menu bar UI and the Settings and History windows |
 
 ## Releasing (maintainer)
 
@@ -71,7 +71,7 @@ The Bluetooth protocols come from community reverse-engineering work, including:
 - Linak: [linak-controller](https://github.com/rhyst/linak-controller) (formerly idasen-controller)
 - Jiecang / Uplift: [uplift-ble](https://github.com/librick/uplift-ble), [desk_control](https://github.com/C-Lock/desk_control), [uplift_desk_controller_app](https://github.com/Deadman96385/uplift_desk_controller_app), and [gabe565's Uplift notes](https://wiki.gabe565.com/books/esphome/page/uplift-desk-automation)
 
-This project isn't affiliated with or endorsed by Linak, IKEA, Jiecang, Uplift or any other desk maker. Brand names are used only to describe compatibility.
+Standbar is an independent project. It isn't affiliated with or endorsed by LINAK, IKEA, Jiecang, Uplift or any other desk maker, and it isn't LINAK's official "Desk Control" app. Brand names are used only to describe compatibility.
 
 ## License
 

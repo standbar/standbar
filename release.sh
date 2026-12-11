@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Publishes a new version of Desk Control: builds, notarizes, tags, creates the GitHub
+# Publishes a new version of Standbar: builds, notarizes, tags, creates the GitHub
 # release with the DMG, and updates the Homebrew cask.
 #
 #   ./release.sh 1.1                      release notes from the commits since the last release
@@ -11,12 +11,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-REPO="alidoost/desk-control"
-CASK_NAME="desk-control"
+REPO="alidoost/standbar"
+CASK_NAME="standbar"
 TAP_DIR="${TAP_DIR:-$PWD/../homebrew-tap}"
 CASK="$TAP_DIR/Casks/$CASK_NAME.rb"
 PLIST="Resources/Info.plist"
-DMG="build/DeskControl.dmg"
+DMG="build/Standbar.dmg"
 DRY_RUN="${DRY_RUN:-}"
 
 fail() { print -u2 "✘ $*"; exit 1; }
@@ -69,7 +69,7 @@ trap 'print -u2 "\n✘ Stopped. Version change undone; nothing was published."; 
 step "Building, signing and notarizing (notarization can take a few minutes)"
 if [[ -n "$DRY_RUN" ]]; then NOTARY_PROFILE="" ./build.sh; else NOTARY_PROFILE=deskcontrol ./build.sh; fi
 
-BUILT="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "build/Desk Control.app/Contents/Info.plist")"
+BUILT="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "build/Standbar.app/Contents/Info.plist")"
 [[ "$BUILT" == "$VERSION" ]] || { print -u2 "Built app reports version $BUILT"; false; }
 if [[ -z "$DRY_RUN" ]]; then
   spctl -a -t open --context context:primary-signature -v "$DMG" 2>&1 | grep -q "Notarized Developer ID" \
@@ -86,7 +86,7 @@ if [[ -n "$DRY_RUN" ]]; then
 fi
 
 # ── Release notes ───────────────────────────────────────────────────────────
-NOTES="$(mktemp -t deskcontrol-notes)"
+NOTES="$(mktemp -t standbar-notes)"
 if [[ -n "$NOTES_FILE" ]]; then
   cp "$NOTES_FILE" "$NOTES"
 else
@@ -94,9 +94,9 @@ else
   {
     print "## What's changed"
     git log --no-merges --format='- %s' ${PREV_TAG:+$PREV_TAG..}HEAD | grep -v '^- chore: release' || print "- Maintenance release"
-    print "\n**Install:** download \`DeskControl.dmg\` and drag Desk Control to Applications, or:"
-    print '```\nbrew install --cask alidoost/tap/desk-control\n```'
-    print "**Update with Homebrew:** \`brew upgrade --cask desk-control\`"
+    print "\n**Install:** download \`Standbar.dmg\` and drag Standbar to Applications, or:"
+    print '```\nbrew install --cask alidoost/tap/standbar\n```'
+    print "**Update with Homebrew:** \`brew upgrade --cask standbar\`"
   } > "$NOTES"
 fi
 
@@ -105,11 +105,11 @@ trap - ERR INT
 step "Committing and tagging $TAG"
 git add "$PLIST"
 git commit -q -m "chore: release $VERSION"
-git tag -a "$TAG" -m "Desk Control $VERSION"
+git tag -a "$TAG" -m "Standbar $VERSION"
 git push -q origin main "$TAG"
 
 step "Creating the GitHub release"
-gh release create "$TAG" "$DMG" --repo "$REPO" --title "Desk Control $VERSION" --notes-file "$NOTES"
+gh release create "$TAG" "$DMG" --repo "$REPO" --title "Standbar $VERSION" --notes-file "$NOTES"
 rm -f "$NOTES"
 
 step "Updating the Homebrew cask"
@@ -119,6 +119,6 @@ git -C "$TAP_DIR" add "Casks/$CASK_NAME.rb"
 git -C "$TAP_DIR" commit -q -m "feat: update $CASK_NAME to $VERSION"
 git -C "$TAP_DIR" push -q
 
-print "\n✔ Released Desk Control $VERSION"
+print "\n✔ Released Standbar $VERSION"
 print "  Release:  https://github.com/$REPO/releases/tag/$TAG"
 print "  Homebrew: brew update && brew upgrade --cask $CASK_NAME"

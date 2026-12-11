@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct DeskControlApp: App {
+struct StandbarApp: App {
     @StateObject private var desk: DeskController
     @StateObject private var tracker: ActivityTracker
     @StateObject private var reminders: Reminders
@@ -18,7 +18,7 @@ struct DeskControlApp: App {
 
     /// Earlier builds used other bundle IDs. Copy their settings and history once, newest first,
     /// without overwriting anything already set.
-    private static let previousBundleIDs = ["com.alidoost.deskcontrol", "local.deskcontrol.DeskControl"]
+    private static let previousBundleIDs = ["com.desk-control.app", "com.alidoost.deskcontrol", "local.deskcontrol.DeskControl"]
 
     private static func migrateSettings() {
         let d = UserDefaults.standard
@@ -100,7 +100,7 @@ struct DeskView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Desk Control").font(.headline)
+            Text("Standbar").font(.headline)
             Text(desk.status).font(.caption).foregroundStyle(.secondary).lineLimit(2)
 
             connectionSection
