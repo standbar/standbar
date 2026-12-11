@@ -30,8 +30,9 @@ If you have a Jiecang-based desk, please try it and [open an issue](../../issues
 With [Homebrew](https://brew.sh):
 
 ```sh
+brew tap standbar/tap
 brew trust standbar/tap
-brew install --cask standbar/tap/standbar
+brew install --cask standbar
 ```
 
 Or manually:

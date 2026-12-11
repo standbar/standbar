@@ -95,7 +95,7 @@ else
     print "## What's changed"
     git log --no-merges --format='- %s' ${PREV_TAG:+$PREV_TAG..}HEAD | grep -v '^- chore: release' || print "- Maintenance release"
     print "\n**Install:** download \`Standbar.dmg\` and drag Standbar to Applications, or:"
-    print '```\nbrew trust standbar/tap\nbrew install --cask standbar/tap/standbar\n```'
+    print '```\nbrew tap standbar/tap\nbrew trust standbar/tap\nbrew install --cask standbar\n```'
     print "**Update with Homebrew:** \`brew upgrade --cask standbar\`"
   } > "$NOTES"
 fi

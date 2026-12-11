@@ -147,10 +147,11 @@
   .brew { margin-top: var(--space-8); }
   .brew-label { font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-text-secondary);
                 margin-bottom: var(--space-2); }
-  .code { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
+  .code { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
           background: var(--color-code-bg); color: var(--color-code-text); border-radius: var(--radius-lg); }
   .code code { flex: 1; font: var(--weight-regular) var(--text-md)/1.4 var(--mono); overflow-x: auto; white-space: nowrap; padding-block: var(--space-2); }
-  .code code::before { content: "$ "; opacity: .55; }
+  .code code span { display: block; }
+  .code code span::before { content: "$ "; opacity: .55; }
   .code .chip-button { background: var(--color-surface); color: var(--color-text); box-shadow: 0 var(--edge-sm) 0 var(--color-border); }
   @media (prefers-color-scheme: dark) {
     .code .chip-button { background: var(--color-surface-quiet); color: var(--color-text); box-shadow: 0 var(--edge-sm) 0 #0A0D18; }
@@ -306,7 +307,7 @@
       <div class="brew">
         <p class="brew-label" id="brew-label">Or install with Homebrew</p>
         <div class="code">
-          <code id="brew-cmd" aria-labelledby="brew-label">brew trust standbar/tap && brew install --cask standbar/tap/standbar</code>
+          <code id="brew-cmd" aria-labelledby="brew-label"><span>brew tap standbar/tap</span><span>brew trust standbar/tap</span><span>brew install --cask standbar</span></code>
           <button class="chip-button" type="button" id="copy" aria-label="Copy the Homebrew command">
             <svg class="icon"><use href="#i-copy"/></svg><span>Copy</span></button>
         </div>
@@ -400,8 +401,9 @@
         <div class="card">
           <h3>Homebrew</h3>
           <ol>
-            <li>Trust the tap with <code>brew trust standbar/tap</code>.</li>
-            <li>Run <code>brew install --cask standbar/tap/standbar</code>.</li>
+            <li>Add the tap: <code>brew tap standbar/tap</code>.</li>
+            <li>Trust it: <code>brew trust standbar/tap</code>.</li>
+            <li>Install: <code>brew install --cask standbar</code>.</li>
             <li>Open Standbar from Applications.</li>
             <li>Update later with <code>brew upgrade --cask standbar</code>.</li>
           </ol>
@@ -425,7 +427,7 @@
 <script>
   const btn = document.getElementById('copy');
   btn.addEventListener('click', async () => {
-    const text = document.getElementById('brew-cmd').textContent;
+    const text = [...document.querySelectorAll('#brew-cmd span')].map(l => l.textContent).join('\n') + '\n';
     try { await navigator.clipboard.writeText(text); } catch { return; }
     btn.querySelector('use').setAttribute('href', '#i-check');
     btn.querySelector('span').textContent = 'Copied';
