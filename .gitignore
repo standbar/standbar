@@ -1,0 +1,20 @@
+# Build output
+.build/
+build/
+*.dmg
+*.zip
+
+# Xcode / SwiftPM
+.swiftpm/
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+
+# Signing material: never commit
+*.p12
+*.cer
+*.certSigningRequest
+*.key
+
+# macOS
+.DS_Store

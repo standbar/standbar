@@ -1,0 +1,68 @@
+# Desk Control
+
+A small macOS menu bar app for Bluetooth standing desks. It moves your desk, tracks how long you stand and walk each day, and reminds you when you fall behind your goals.
+
+## Features
+
+- **Desk controls in the menu bar:** live height, hold ▲/▼ to move, Stop, and saved **Sit** and **Stand** heights.
+- **Keyboard:** while the menu is open, hold **↑ / ↓** to move the desk, **Space** to start or pause the walking stopwatch, **Esc** to stop.
+- **Daily goals:** standing time is counted automatically while the desk is above your standing height. It pauses when the screen is locked or asleep, or when you've been idle for a while.
+- **Walking stopwatch** for walking pads. It shows in the menu bar while it runs.
+- **History:** charts and stats for the last 7 to 90 days, including averages, streaks and days you met your goal.
+- **Reminders:** a notification when you're behind your goal pace during your active hours. It has buttons to stand up or start walking.
+- **Open at login.** The desk reconnects automatically.
+
+## Supported desks
+
+| Desk | Status |
+|---|---|
+| **Linak** Bluetooth desks, e.g. IKEA Idåsen | Supported |
+| **Jiecang**-based desks with Bluetooth, e.g. Uplift with the Uplift Connect adapter, Desky | Experimental, not yet tested on real hardware |
+
+Flexispot/LoctekMotion and Logicdata desks don't have a documented Bluetooth protocol, so they aren't supported.
+
+If you have a Jiecang-based desk, please try it and [open an issue](../../issues) with what works and what doesn't. [ROADMAP.md](ROADMAP.md) has a short checklist.
+
+## Install
+
+1. Download `DeskControl.dmg` from the [latest release](../../releases/latest).
+2. Open it and drag **Desk Control** into **Applications**.
+3. Open the app. It appears in the menu bar, not the Dock. Allow Bluetooth access when macOS asks.
+4. Click the menu bar icon, then **Connect to desk**, and pick your desk.
+
+The app is signed and notarized by Apple. It needs macOS 13 or later and runs on Apple silicon and Intel Macs.
+
+## Build from source
+
+You need Xcode (or the Xcode command-line tools) on macOS 13 or later.
+
+```sh
+./build.sh
+```
+
+This builds a universal app and a DMG in `build/`.
+
+- If a **Developer ID Application** certificate is in your keychain, the script signs with it and notarizes using the `notarytool` keychain profile `deskcontrol`. Set `NOTARY_PROFILE=""` to skip notarization.
+- `SIGN_ID=- ./build.sh` makes an ad-hoc signed build for local use.
+
+The code layout:
+
+| File | What it does |
+|---|---|
+| `Sources/DeskControl/DeskDrivers.swift` | Bluetooth protocol for each desk brand |
+| `Sources/DeskControl/DeskController.swift` | Scanning, connecting and moving the desk |
+| `Sources/DeskControl/ActivityTracker.swift` | Standing and walking time, goals and the stopwatch |
+| `Sources/DeskControl/Reminders.swift` | Notifications when you're behind |
+| `Sources/DeskControl/*View.swift`, `DeskControlApp.swift` | The menu bar UI and the Settings and History windows |
+
+## Credits
+
+The Bluetooth protocols come from community reverse-engineering work, including:
+- Linak: [linak-controller](https://github.com/rhyst/linak-controller) (formerly idasen-controller)
+- Jiecang / Uplift: [uplift-ble](https://github.com/librick/uplift-ble), [desk_control](https://github.com/C-Lock/desk_control), [uplift_desk_controller_app](https://github.com/Deadman96385/uplift_desk_controller_app), and [gabe565's Uplift notes](https://wiki.gabe565.com/books/esphome/page/uplift-desk-automation)
+
+This project isn't affiliated with or endorsed by Linak, IKEA, Jiecang, Uplift or any other desk maker. Brand names are used only to describe compatibility.
+
+## License
+
+[MIT](LICENSE)
