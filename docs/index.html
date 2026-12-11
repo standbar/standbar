@@ -6,12 +6,15 @@
 <title>Standbar: your standing desk in the Mac menu bar</title>
 <meta name="description" content="Standbar is a free macOS menu bar app for Bluetooth standing desks. Move your desk, track standing and walking goals, and get a nudge when you fall behind.">
 <link rel="canonical" href="https://standbar.day/">
-<link rel="icon" type="image/png" href="favicon.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#1B51DC">
 <meta property="og:title" content="Standbar">
 <meta property="og:description" content="Your standing desk, in the Mac menu bar. Free and open source.">
 <meta property="og:url" content="https://standbar.day/">
-<meta property="og:image" content="https://standbar.day/apple-touch-icon.png">
+<meta property="og:image" content="https://standbar.day/icon-512.png">
 <meta name="color-scheme" content="light dark">
 <style>
   /* ---------- tokens (design system scales) ---------- */
@@ -31,7 +34,8 @@
   }
 
   /* ---------- theme: Standbar (light) ---------- */
-  /* pair: onPrimary on primary >= 4.5 (5.82)   pair: text on bg >= 4.5 (13.88)
+  /* pair: onPrimary on primary >= 4.5 (6.45)   pair: success on surface >= 4.5 (5.29)
+     pair: text on bg >= 4.5 (13.88)
      pair: textMuted on bg >= 4.5 (5.68)        pair: textMuted on surface >= 4.5 (6.15)
      pair: onChrome on chrome >= 4.5 (12.91) */
   :root {
@@ -42,15 +46,15 @@
     --color-text: #1B2640;
     --color-text-secondary: #34405A;
     --color-text-muted: #55627A;
-    --color-link: #2F5BD8;
-    --color-primary: #2F5BD8;
-    --color-primary-edge: #1F3F9E;
+    --color-link: #1B51DC;
+    --color-primary: #1B51DC;
+    --color-primary-edge: #123A9E;
     --color-on-primary: #FFFFFF;
     --color-chrome: #24314F;
     --color-chrome-edge: #111A2E;
     --color-on-chrome: #FFFFFF;
-    --color-success: #2E8B57;   /* the goal part of a progress bar */
-    --color-extra: #2F5BD8;     /* time past the goal */
+    --color-success: #0B7A61;   /* the goal part of a progress bar (icon teal, darkened for text) */
+    --color-extra: #1B51DC;     /* time past the goal */
     --color-code-bg: #1B2640;
     --color-code-text: #E7ECF7;
   }
@@ -74,7 +78,7 @@
       --color-chrome: #C9D5F2;
       --color-chrome-edge: #8593B5;
       --color-on-chrome: #0E1220;
-      --color-success: #5CC48A;
+      --color-success: #2AD9B1;
       --color-extra: #86A8FF;
       --color-code-bg: #05070D;
       --color-code-text: #E7ECF7;
@@ -133,6 +137,7 @@
   .hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: var(--space-12); align-items: center;
           padding-block: var(--space-10) var(--space-12); }
   .hero > * { min-width: 0; }
+  .hero-icon { display: block; width: 88px; height: 88px; margin-bottom: var(--space-6); }
   .hero h1 { font-size: 56px; letter-spacing: -0.02em; }
   .hero h1 span { color: var(--color-primary); }
   .lede { margin-top: var(--space-5); font-size: var(--text-xl); color: var(--color-text-secondary); max-width: 34ch; }
@@ -277,7 +282,7 @@
 </svg>
 
 <header class="wrap top">
-  <a class="brand" href="./"><img src="icon.png" alt="" width="32" height="32">Standbar</a>
+  <a class="brand" href="./"><img src="favicon.svg" alt="" width="32" height="32">Standbar</a>
   <nav aria-label="Main">
     <a class="navlink" href="#features">Features</a>
     <a class="navlink" href="https://github.com/alidoost/standbar" aria-label="Source code on GitHub">
@@ -288,6 +293,7 @@
 <main>
   <div class="wrap hero">
     <div>
+      <img class="hero-icon" src="favicon.svg" alt="Standbar app icon" width="88" height="88">
       <h1>Your standing desk,<br><span>in the menu bar.</span></h1>
       <p class="lede">Move your Bluetooth desk from your Mac, track how long you stand and walk each day, and get a nudge when you fall behind.</p>
 

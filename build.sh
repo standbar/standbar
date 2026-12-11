@@ -27,9 +27,7 @@ echo "▸ Assembling app bundle…"
 rm -rf "$BUILD"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Standbar"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
-swift scripts/make-icon.swift "$BUILD"
-iconutil -c icns "$BUILD/AppIcon.iconset" -o "$APP/Contents/Resources/AppIcon.icns"
-rm -rf "$BUILD/AppIcon.iconset"
+cp assets/icons/macos/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
 echo "▸ Signing with: $SIGN_ID"
 if [[ "$SIGN_ID" == "-" ]]; then

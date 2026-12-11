@@ -40,7 +40,7 @@ struct StandbarApp: App {
             } else if showHeight, desk.state == .connected, let h = desk.heightCm {
                 Text(String(format: "↕ %.1f", h)).monospacedDigit()
             } else {
-                Image(systemName: "arrow.up.and.down.square")
+                Image(nsImage: MenuBarIcon.image(progress: tracker.today.stand / max(tracker.standGoal, 1)))
             }
         }
         .menuBarExtraStyle(.window)
@@ -100,7 +100,10 @@ struct DeskView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Standbar").font(.headline)
+            HStack(spacing: 6) {
+                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 20, height: 20)
+                Text("Standbar").font(.headline)
+            }
             Text(desk.status).font(.caption).foregroundStyle(.secondary).lineLimit(2)
 
             connectionSection
