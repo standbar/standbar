@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Standbar: your standing desk in the Mac menu bar</title>
+<meta name="description" content="Standbar is a free macOS menu bar app for Bluetooth standing desks. Move your desk, track standing and walking goals, and get a nudge when you fall behind.">
+<link rel="canonical" href="https://standbar.day/">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:title" content="Standbar">
+<meta property="og:description" content="Your standing desk, in the Mac menu bar. Free and open source.">
+<meta property="og:url" content="https://standbar.day/">
+<meta property="og:image" content="https://standbar.day/apple-touch-icon.png">
+<meta name="color-scheme" content="light dark">
+<style>
+  /* ---------- tokens (design system scales) ---------- */
+  :root {
+    --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px;
+    --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px;
+    --text-xs: 12px; --text-sm: 14px; --text-md: 16px; --text-lg: 18px; --text-xl: 22px;
+    --text-2xl: 28px; --text-3xl: 36px;
+    --weight-regular: 500; --weight-bold: 700; --weight-heavy: 800;
+    --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 20px; --radius-2xl: 28px;
+    --radius-pill: 999px;
+    --edge-sm: 4px; --edge-md: 6px;
+    --tap-min: 44px;
+    --duration-fast: 120ms; --duration-normal: 200ms; --ease-out: cubic-bezier(.2, .8, .3, 1.2);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+
+  /* ---------- theme: Standbar (light) ---------- */
+  /* pair: onPrimary on primary >= 4.5 (5.82)   pair: text on bg >= 4.5 (13.88)
+     pair: textMuted on bg >= 4.5 (5.68)        pair: textMuted on surface >= 4.5 (6.15)
+     pair: onChrome on chrome >= 4.5 (12.91) */
+  :root {
+    --color-bg: #F4F6FA;
+    --color-surface: #FFFFFF;
+    --color-surface-quiet: #E9EDF5;
+    --color-border: #DDE3EE;
+    --color-text: #1B2640;
+    --color-text-secondary: #34405A;
+    --color-text-muted: #55627A;
+    --color-link: #2F5BD8;
+    --color-primary: #2F5BD8;
+    --color-primary-edge: #1F3F9E;
+    --color-on-primary: #FFFFFF;
+    --color-chrome: #24314F;
+    --color-chrome-edge: #111A2E;
+    --color-on-chrome: #FFFFFF;
+    --color-success: #2E8B57;   /* the goal part of a progress bar */
+    --color-extra: #2F5BD8;     /* time past the goal */
+    --color-code-bg: #1B2640;
+    --color-code-text: #E7ECF7;
+  }
+
+  /* ---------- theme: Standbar (dark) ---------- */
+  /* pair: onPrimary on primary >= 4.5 (8.04)   pair: text on bg >= 4.5 (15.75)
+     pair: textMuted on surface >= 4.5 (6.91)   pair: onChrome on chrome >= 4.5 (12.68) */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-bg: #0E1220;
+      --color-surface: #171C2C;
+      --color-surface-quiet: #222940;
+      --color-border: #2A3250;
+      --color-text: #E7ECF7;
+      --color-text-secondary: #C4CCDD;
+      --color-text-muted: #9AA6BD;
+      --color-link: #9DB6FF;
+      --color-primary: #86A8FF;
+      --color-primary-edge: #4E6FC4;
+      --color-on-primary: #0E1220;
+      --color-chrome: #C9D5F2;
+      --color-chrome-edge: #8593B5;
+      --color-on-chrome: #0E1220;
+      --color-success: #5CC48A;
+      --color-extra: #86A8FF;
+      --color-code-bg: #05070D;
+      --color-code-text: #E7ECF7;
+    }
+  }
+
+  /* ---------- base ---------- */
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font: var(--weight-regular) var(--text-md)/1.45 var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--color-link); font-weight: var(--weight-bold); text-underline-offset: 3px; }
+  h1, h2, h3 { line-height: 1.15; font-weight: var(--weight-heavy); margin: 0; }
+  p { margin: 0; }
+  .icon { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2.25;
+          stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding-inline: var(--space-6); }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  :focus-visible { outline: 3px solid var(--color-link); outline-offset: 3px; border-radius: var(--radius-sm); }
+
+  /* ---------- top bar ---------- */
+  .top { display: flex; align-items: center; justify-content: space-between; padding-block: var(--space-5); }
+  .brand { display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-lg);
+           font-weight: var(--weight-heavy); color: var(--color-text); text-decoration: none; }
+  .brand img { width: 32px; height: 32px; }
+  .top nav { display: flex; gap: var(--space-2); }
+  .navlink { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap-min);
+             padding-inline: var(--space-3); border-radius: var(--radius-pill); text-decoration: none;
+             color: var(--color-text-secondary); font-size: var(--text-sm); }
+  .navlink:hover { background: var(--color-surface-quiet); }
+
+  /* ---------- buttons ---------- */
+  .button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+            min-height: 56px; padding-inline: var(--space-8); border-radius: var(--radius-pill);
+            font-size: var(--text-xl); font-weight: var(--weight-heavy); line-height: 1; text-decoration: none;
+            transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
+  .button--primary { color: var(--color-on-primary); background: var(--color-primary);
+                     box-shadow: 0 var(--edge-md) 0 var(--color-primary-edge); }
+  .button--primary:hover { filter: brightness(1.05); }
+  .button--primary:active { transform: translateY(var(--edge-md)); box-shadow: 0 0 0 var(--color-primary-edge); }
+
+  .chip-button { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap-min);
+                 padding-inline: var(--space-4); border: 0; border-radius: var(--radius-pill); cursor: pointer;
+                 font: var(--weight-bold) var(--text-sm)/1 var(--font);
+                 color: var(--color-on-chrome); background: var(--color-chrome);
+                 box-shadow: 0 var(--edge-sm) 0 var(--color-chrome-edge);
+                 transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
+  .chip-button:active { transform: translateY(var(--edge-sm)); box-shadow: 0 0 0 var(--color-chrome-edge); }
+
+  /* ---------- hero ---------- */
+  .hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: var(--space-12); align-items: center;
+          padding-block: var(--space-10) var(--space-12); }
+  .hero > * { min-width: 0; }
+  .hero h1 { font-size: 56px; letter-spacing: -0.02em; }
+  .hero h1 span { color: var(--color-primary); }
+  .lede { margin-top: var(--space-5); font-size: var(--text-xl); color: var(--color-text-secondary); max-width: 34ch; }
+  .cta { margin-top: var(--space-8); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-6); }
+  .meta { color: var(--color-text-muted); font-size: var(--text-sm); }
+
+  .brew { margin-top: var(--space-8); }
+  .brew-label { font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-text-secondary);
+                margin-bottom: var(--space-2); }
+  .code { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
+          background: var(--color-code-bg); color: var(--color-code-text); border-radius: var(--radius-lg); }
+  .code code { flex: 1; font: var(--weight-regular) var(--text-md)/1.4 var(--mono); overflow-x: auto; white-space: nowrap; padding-block: var(--space-2); }
+  .code code::before { content: "$ "; opacity: .55; }
+  .code .chip-button { background: var(--color-surface); color: var(--color-text); box-shadow: 0 var(--edge-sm) 0 var(--color-border); }
+  @media (prefers-color-scheme: dark) {
+    .code .chip-button { background: var(--color-surface-quiet); color: var(--color-text); box-shadow: 0 var(--edge-sm) 0 #0A0D18; }
+  }
+
+  /* ---------- menu mock ---------- */
+  .stage { position: relative; display: flex; justify-content: center; }
+  .menubar { position: absolute; top: 0; left: 0; right: 0; height: 30px; border-radius: var(--radius-md) var(--radius-md) 0 0;
+             background: var(--color-surface-quiet); display: flex; justify-content: flex-end; align-items: center;
+             gap: var(--space-4); padding-inline: var(--space-4); font-size: var(--text-sm); font-weight: var(--weight-bold);
+             color: var(--color-text-secondary); }
+  .menubar .active { padding: 2px var(--space-2); border-radius: 6px; background: var(--color-border); color: var(--color-text); }
+  .mock-frame { width: 100%; max-width: 420px; padding-top: 42px; }
+  .panel { margin-left: auto; width: 320px; max-width: 100%; background: var(--color-surface);
+           border: 1px solid var(--color-border); border-radius: var(--radius-xl); padding: var(--space-4);
+           font-size: 13px; color: var(--color-text); }
+  .panel-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .panel-head b { font-size: var(--text-md); font-weight: var(--weight-heavy); }
+  .status { color: var(--color-text-muted); font-size: var(--text-xs); }
+  .status::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+                    background: var(--color-success); margin-right: 5px; vertical-align: 1px; }
+  .height { text-align: center; padding-block: var(--space-4) var(--space-3); }
+  .height strong { font-size: var(--text-3xl); font-weight: var(--weight-heavy); font-variant-numeric: tabular-nums; }
+  .height small { font-size: var(--text-md); color: var(--color-text-muted); font-weight: var(--weight-bold); }
+  .row { display: flex; gap: var(--space-2); }
+  .row span { flex: 1; text-align: center; padding: 7px 0; border-radius: var(--radius-sm); background: var(--color-surface-quiet);
+              font-weight: var(--weight-bold); }
+  .row span.on { background: var(--color-chrome); color: var(--color-on-chrome); }
+  .divider { height: 1px; background: var(--color-border); margin-block: var(--space-4); }
+  .label { font-size: var(--text-xs); font-weight: var(--weight-bold); color: var(--color-text-muted); text-transform: uppercase; letter-spacing: .04em; }
+  .goal { margin-top: var(--space-3); }
+  .goal-top { display: flex; flex-wrap: wrap; gap: 2px var(--space-2); justify-content: space-between; margin-bottom: 5px; }
+  .goal-top b { font-weight: var(--weight-bold); }
+  .goal-top em { font-style: normal; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+  .goal-top .plus { color: var(--color-extra); font-weight: var(--weight-bold); }
+  .bar { position: relative; height: 9px; border-radius: var(--radius-pill); background: var(--color-surface-quiet); overflow: hidden; display: flex; }
+  .bar i { display: block; height: 100%; }
+  .bar .done { background: var(--color-success); }
+  .bar .extra { background: var(--color-extra); }
+  .bar.counting i:last-child { background-image: repeating-linear-gradient(-45deg, rgba(255,255,255,.28) 0 6px, transparent 6px 12px);
+                               background-size: 17px 17px; animation: stripes 1s linear infinite; }
+  @keyframes stripes { to { background-position: 17px 0; } }
+  .counting-tag { color: var(--color-success); font-weight: var(--weight-bold); font-size: var(--text-xs); }
+  .counting-tag::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px;
+                          background: currentColor; vertical-align: 1px; animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  .watch { display: flex; justify-content: space-between; align-items: center; margin-top: var(--space-4); }
+  .watch strong { font: var(--weight-heavy) var(--text-lg)/1 var(--mono); }
+  .watch span { padding: 6px var(--space-3); border-radius: var(--radius-sm); background: var(--color-primary);
+                color: var(--color-on-primary); font-weight: var(--weight-bold); }
+
+  /* ---------- sections ---------- */
+  section { padding-block: var(--space-12); }
+  .section-title { font-size: var(--text-2xl); }
+  .section-sub { margin-top: var(--space-2); color: var(--color-text-muted); font-size: var(--text-lg); }
+  .features { margin-top: var(--space-8); display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
+  .card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-xl); padding: var(--space-6); }
+  .card .badge { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-md);
+                 background: var(--color-surface-quiet); color: var(--color-primary); font-size: var(--text-xl); }
+  .card h3 { margin-top: var(--space-4); font-size: var(--text-lg); }
+  .card p { margin-top: var(--space-2); color: var(--color-text-muted); }
+  kbd { font: var(--weight-bold) var(--text-sm)/1 var(--font); padding: 2px 6px; border-radius: 6px;
+        background: var(--color-surface-quiet); border: 1px solid var(--color-border); color: var(--color-text); }
+
+  .desks { margin-top: var(--space-8); display: grid; gap: var(--space-3); }
+  .desk { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); flex-wrap: wrap;
+          background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-4) var(--space-6); }
+  .desk b { font-size: var(--text-lg); }
+  .desk p { color: var(--color-text-muted); font-size: var(--text-sm); }
+  .pill { font-size: var(--text-sm); font-weight: var(--weight-bold); padding: 6px var(--space-3); border-radius: var(--radius-pill);
+          background: var(--color-surface-quiet); color: var(--color-text-secondary); white-space: nowrap; }
+  .pill.ok { background: var(--color-chrome); color: var(--color-on-chrome); }
+  .note { margin-top: var(--space-4); color: var(--color-text-muted); font-size: var(--text-sm); }
+
+  .privacy { display: flex; gap: var(--space-6); align-items: flex-start; background: var(--color-surface-quiet);
+             border-radius: var(--radius-2xl); padding: var(--space-8); }
+  .privacy .badge { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: var(--radius-lg);
+                    background: var(--color-surface); color: var(--color-primary); font-size: var(--text-2xl); flex: none; }
+  .privacy h2 { font-size: var(--text-xl); }
+  .privacy p { margin-top: var(--space-2); color: var(--color-text-secondary); max-width: 62ch; }
+
+  .install { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin-top: var(--space-8); }
+  .install ol { margin: var(--space-3) 0 0; padding-left: var(--space-6); color: var(--color-text-secondary); }
+  .install code, .note code { font: var(--weight-regular) var(--text-sm)/1.4 var(--mono); padding: 2px 6px; border-radius: 6px; background: var(--color-surface-quiet); color: var(--color-text); }
+  .install li + li { margin-top: var(--space-2); }
+
+  footer { padding-block: var(--space-10) var(--space-12); color: var(--color-text-muted); font-size: var(--text-sm); border-top: 1px solid var(--color-border); }
+  footer .links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin-bottom: var(--space-3); }
+  footer a { color: var(--color-text-secondary); }
+
+  /* ---------- small screens ---------- */
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; gap: var(--space-10); padding-top: var(--space-6); }
+    .hero h1 { font-size: 44px; }
+    .features { grid-template-columns: 1fr 1fr; }
+    .install { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding-inline: var(--space-4); }
+    .hero h1 { font-size: var(--text-3xl); }
+    .lede { font-size: var(--text-lg); }
+    .features { grid-template-columns: 1fr; }
+    .privacy { flex-direction: column; padding: var(--space-6); }
+    .button { width: 100%; }
+    .code code { white-space: normal; overflow-wrap: anywhere; }
+    .navlink span { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Lucide icons (ISC licence) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-updown" viewBox="0 0 24 24"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></symbol>
+</svg>
+
+<header class="wrap top">
+  <a class="brand" href="./"><img src="icon.png" alt="" width="32" height="32">Standbar</a>
+  <nav aria-label="Main">
+    <a class="navlink" href="#features">Features</a>
+    <a class="navlink" href="https://github.com/alidoost/standbar" aria-label="Source code on GitHub">
+      <svg class="icon"><use href="#i-github"/></svg><span>GitHub</span></a>
+  </nav>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <h1>Your standing desk,<br><span>in the menu bar.</span></h1>
+      <p class="lede">Move your Bluetooth desk from your Mac, track how long you stand and walk each day, and get a nudge when you fall behind.</p>
+
+      <div class="cta">
+        <a class="button button--primary" href="https://github.com/alidoost/standbar/releases/latest/download/Standbar.dmg">
+          <svg class="icon"><use href="#i-download"/></svg>Download for Mac</a>
+        <p class="meta">Free and open source<br>macOS 13 or later · Apple silicon and Intel</p>
+      </div>
+
+      <div class="brew">
+        <p class="brew-label" id="brew-label">Or install with Homebrew</p>
+        <div class="code">
+          <code id="brew-cmd" aria-labelledby="brew-label">brew install --cask alidoost/tap/standbar</code>
+          <button class="chip-button" type="button" id="copy" aria-label="Copy the Homebrew command">
+            <svg class="icon"><use href="#i-copy"/></svg><span>Copy</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage" aria-hidden="true">
+      <div class="mock-frame">
+        <div class="menubar"><span>Wi‑Fi</span><span class="active">↕ 112.0</span><span>Thu 14:05</span></div>
+        <div class="panel">
+          <div class="panel-head"><b>Standbar</b><span class="status">Connected · Desk 8F21</span></div>
+          <div class="height"><strong>112.0</strong> <small>cm</small></div>
+          <div class="row"><span>▼</span><span>Stop</span><span>▲</span></div>
+          <div class="row" style="margin-top:8px"><span>Sit · 72</span><span class="on">Stand · 112</span></div>
+          <div class="divider"></div>
+          <div class="label">Today</div>
+          <div class="goal">
+            <div class="goal-top"><b>Standing <span class="counting-tag">counting</span></b><em>2 h 18 min / 2 h · <span class="plus">+18 min</span></em></div>
+            <div class="bar counting"><i class="done" style="width:87%"></i><i class="extra" style="width:13%"></i></div>
+          </div>
+          <div class="goal">
+            <div class="goal-top"><b>Walking</b><em>12 min / 30 min</em></div>
+            <div class="bar"><i class="done" style="width:40%"></i></div>
+          </div>
+          <div class="watch"><strong>00:12:04</strong><span>Start walk</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <h2 class="section-title">Everything in one click</h2>
+      <p class="section-sub">A small app that stays out of the way until you need it.</p>
+      <div class="features">
+        <article class="card"><span class="badge"><svg class="icon"><use href="#i-updown"/></svg></span>
+          <h3>Desk controls</h3><p>Live height, hold to move up or down, and saved Sit and Stand heights. The desk reconnects on its own.</p></article>
+        <article class="card"><span class="badge"><svg class="icon"><use href="#i-target"/></svg></span>
+          <h3>Daily goals</h3><p>Standing time counts by itself whenever the desk is up. Time past your goal shows in blue.</p></article>
+        <article class="card"><span class="badge"><svg class="icon"><use href="#i-timer"/></svg></span>
+          <h3>Walking stopwatch</h3><p>Made for walking pads. It runs right in the menu bar so you can see it at a glance.</p></article>
+        <article class="card"><span class="badge"><svg class="icon"><use href="#i-moon"/></svg></span>
+          <h3>Only counts real time</h3><p>Standing pauses when your Mac is locked, asleep or idle, so an empty desk doesn't count.</p></article>
+        <article class="card"><span class="badge"><svg class="icon"><use href="#i-bell"/></svg></span>
+          <h3>Gentle reminders</h3><p>A notification when you're behind during your working hours, with buttons to stand up or start walking.</p></article>
+        <article class="card"><span class="badge"><svg class="icon"><use href="#i-chart"/></svg></span>
+          <h3>History</h3><p>Charts for the last 7 to 90 days, with averages, streaks and the days you met your goal.</p></article>
+      </div>
+      <p class="note"><svg class="icon" style="vertical-align:-3px"><use href="#i-keyboard"/></svg>
+        With the menu open, hold <kbd>↑</kbd> <kbd>↓</kbd> to move the desk, <kbd>Space</kbd> to start or pause walking, <kbd>Esc</kbd> to stop.</p>
+    </div>
+  </section>
+
+  <section id="desks">
+    <div class="wrap">
+      <h2 class="section-title">Works with your desk</h2>
+      <p class="section-sub">Standbar talks to desks over Bluetooth. No extra hardware or account needed.</p>
+      <div class="desks">
+        <div class="desk"><div><b>Linak</b><p>Bluetooth desks such as IKEA Idåsen</p></div><span class="pill ok">Supported</span></div>
+        <div class="desk"><div><b>Jiecang</b><p>Uplift with the Uplift Connect adapter, Desky and others</p></div><span class="pill">Experimental</span></div>
+      </div>
+      <p class="note">Have a Jiecang-based desk? <a href="https://github.com/alidoost/standbar/issues">Tell us how it works</a>.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="privacy">
+        <span class="badge"><svg class="icon"><use href="#i-lock"/></svg></span>
+        <div>
+          <h2>Your data stays on your Mac</h2>
+          <p>No account, no analytics and no internet connection. Your history is stored only on your Mac. This website doesn't use cookies or tracking either.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <h2 class="section-title">Get started</h2>
+      <div class="install">
+        <div class="card">
+          <h3>Download</h3>
+          <ol>
+            <li><a href="https://github.com/alidoost/standbar/releases/latest/download/Standbar.dmg">Download Standbar.dmg</a>.</li>
+            <li>Open it and drag Standbar into Applications.</li>
+            <li>Open Standbar. It appears in the menu bar, not the Dock.</li>
+            <li>Allow Bluetooth, click <b>Connect to desk</b> and pick your desk.</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h3>Homebrew</h3>
+          <ol>
+            <li>Run <code>brew install --cask alidoost/tap/standbar</code>.</li>
+            <li>Open Standbar from Applications.</li>
+            <li>Update later with <code>brew upgrade --cask standbar</code>.</li>
+          </ol>
+        </div>
+      </div>
+      <p class="note">Standbar is signed and notarized by Apple.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <div class="links">
+    <a href="https://github.com/alidoost/standbar">Source code</a>
+    <a href="https://github.com/alidoost/standbar/releases">Release notes</a>
+    <a href="https://github.com/alidoost/standbar/issues">Report a problem</a>
+    <a href="https://github.com/alidoost/standbar/blob/main/LICENSE">MIT licence</a>
+  </div>
+  <p>Standbar is an independent project. It isn't made by or affiliated with Linak, IKEA, Uplift, Desky or Jiecang.</p>
+</footer>
+
+<script>
+  const btn = document.getElementById('copy');
+  btn.addEventListener('click', async () => {
+    const text = document.getElementById('brew-cmd').textContent;
+    try { await navigator.clipboard.writeText(text); } catch { return; }
+    btn.querySelector('use').setAttribute('href', '#i-check');
+    btn.querySelector('span').textContent = 'Copied';
+    setTimeout(() => {
+      btn.querySelector('use').setAttribute('href', '#i-copy');
+      btn.querySelector('span').textContent = 'Copy';
+    }, 1600);
+  });
+</script>
+</body>
+</html>

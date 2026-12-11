@@ -1,5 +1,7 @@
 # Standbar
 
+**[standbar.day](https://standbar.day)**
+
 A small macOS menu bar app for Bluetooth standing desks. It moves your desk, tracks how long you stand and walk each day, and reminds you when you fall behind your goals.
 
 ## Features
@@ -24,6 +26,14 @@ Flexispot/LoctekMotion and Logicdata desks don't have a documented Bluetooth pro
 If you have a Jiecang-based desk, please try it and [open an issue](../../issues) with what works and what doesn't. [ROADMAP.md](ROADMAP.md) has a short checklist.
 
 ## Install
+
+With [Homebrew](https://brew.sh):
+
+```sh
+brew install --cask alidoost/tap/standbar
+```
+
+Or manually:
 
 1. Download `Standbar.dmg` from the [latest release](../../releases/latest).
 2. Open it and drag **Standbar** into **Applications**.

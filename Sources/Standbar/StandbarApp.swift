@@ -18,7 +18,7 @@ struct StandbarApp: App {
 
     /// Earlier builds used other bundle IDs. Copy their settings and history once, newest first,
     /// without overwriting anything already set.
-    private static let previousBundleIDs = ["com.desk-control.app", "com.alidoost.deskcontrol", "local.deskcontrol.DeskControl"]
+    private static let previousBundleIDs = ["com.standbar.app", "com.desk-control.app", "com.alidoost.deskcontrol", "local.deskcontrol.DeskControl"]
 
     private static func migrateSettings() {
         let d = UserDefaults.standard
