@@ -11,7 +11,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-REPO="alidoost/standbar"
+REPO="standbar/standbar"
 CASK_NAME="standbar"
 TAP_DIR="${TAP_DIR:-$PWD/../homebrew-tap}"
 CASK="$TAP_DIR/Casks/$CASK_NAME.rb"
@@ -95,7 +95,7 @@ else
     print "## What's changed"
     git log --no-merges --format='- %s' ${PREV_TAG:+$PREV_TAG..}HEAD | grep -v '^- chore: release' || print "- Maintenance release"
     print "\n**Install:** download \`Standbar.dmg\` and drag Standbar to Applications, or:"
-    print '```\nbrew install --cask alidoost/tap/standbar\n```'
+    print '```\nbrew trust standbar/tap\nbrew install --cask standbar/tap/standbar\n```'
     print "**Update with Homebrew:** \`brew upgrade --cask standbar\`"
   } > "$NOTES"
 fi

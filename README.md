@@ -30,8 +30,8 @@ If you have a Jiecang-based desk, please try it and [open an issue](../../issues
 With [Homebrew](https://brew.sh):
 
 ```sh
-brew trust alidoost/tap
-brew install --cask alidoost/tap/standbar
+brew trust standbar/tap
+brew install --cask standbar/tap/standbar
 ```
 
 Or manually:
@@ -74,7 +74,7 @@ The code layout:
 DRY_RUN=1 ./release.sh 1.1           # check and build only, publish nothing
 ```
 
-The script bumps the version, builds, signs and notarizes, then tags and pushes. It creates the GitHub release with the DMG and updates the cask in [alidoost/homebrew-tap](https://github.com/alidoost/homebrew-tap). Nothing is published until notarization has passed.
+The script bumps the version, builds, signs and notarizes, then tags and pushes. It creates the GitHub release with the DMG and updates the cask in [standbar/homebrew-tap](https://github.com/standbar/homebrew-tap). Nothing is published until notarization has passed.
 
 ## Credits
 
