@@ -137,10 +137,15 @@ struct DeskView: View {
     private var pairingHint: some View {
         HStack(alignment: .top, spacing: 12) {
             Icon.bluetooth.view(size: 20).foregroundStyle(Theme.link)
-            (Text("Desk not showing up? ").font(Theme.font(14, .bold)).foregroundColor(Theme.text)
-             + Text("Press the Bluetooth button on your desk's control until its light flashes blue.")
-                .font(Theme.font(14)).foregroundColor(Theme.textSecondary))
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 6) {
+                (Text("Desk not showing up? ").font(Theme.font(14, .bold)).foregroundColor(Theme.text)
+                 + Text("Press the Bluetooth button on your desk's control until its light flashes blue."))
+                // Most desks take one connection at a time.
+                Text("If it's connected to another device, like your phone or another Mac, disconnect it there first.")
+            }
+            .font(Theme.font(14))
+            .foregroundStyle(Theme.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -41,9 +41,28 @@ Or manually:
 1. Download `Standbar.dmg` from the [latest release](../../releases/latest).
 2. Open it and drag **Standbar** into **Applications**.
 3. Open the app. It appears in the menu bar, not the Dock. Allow Bluetooth access when macOS asks.
-4. Click the menu bar icon, then **Connect to desk**, and pick your desk.
+4. Click the menu bar icon, then **Connect desk**, and pick your desk. The first time, press the Bluetooth button on your desk's control until its light flashes blue. No Bluetooth desk? Turn on **I don't have a Bluetooth desk** in Settings.
 
 The app is signed and notarized by Apple. It needs macOS 13 or later and runs on Apple silicon and Intel Macs.
+
+### Homebrew upgrade doesn't work
+
+Standbar used to be installed from `alidoost/tap`, under the name `desk-control`. If you installed it from there, `brew upgrade --cask standbar` fails with *"Cask standbar exists in multiple taps"* or *"Refusing automatic redirect from alidoost/tap"*. Remove the old tap and upgrade:
+
+```sh
+brew update
+brew untap alidoost/tap
+brew upgrade --cask standbar
+```
+
+If that fails with *"App source '/Applications/Desk Control.app' is not there"*, the old app was deleted by hand. Clear Homebrew's record of it and install again:
+
+```sh
+brew uninstall --cask --force desk-control
+brew install --cask standbar
+```
+
+If Homebrew says the tap is untrusted, run `brew trust standbar/tap` and try again. Your history and settings are kept in all of these cases.
 
 ## Build from source
 
