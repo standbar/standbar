@@ -30,6 +30,7 @@ If you have a Jiecang-based desk, please try it and [open an issue](../../issues
 With [Homebrew](https://brew.sh):
 
 ```sh
+brew trust alidoost/tap
 brew install --cask alidoost/tap/standbar
 ```
 
