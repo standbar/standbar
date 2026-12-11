@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Standbar: your standing desk in the Mac menu bar</title>
-<meta name="description" content="Standbar is a free macOS menu bar app for Bluetooth standing desks. Move your desk, track standing and walking goals, and get a nudge when you fall behind.">
+<meta name="description" content="Standbar is a free macOS menu bar app for standing desks. Move a Bluetooth desk from your Mac, or track standing by hand with any desk. Daily standing and walking goals, and a nudge when you fall behind.">
 <link rel="canonical" href="https://standbar.day/">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -12,76 +12,84 @@
 <link rel="manifest" href="site.webmanifest">
 <meta name="theme-color" content="#1B51DC">
 <meta property="og:title" content="Standbar">
-<meta property="og:description" content="Your standing desk, in the Mac menu bar. Free and open source.">
+<meta property="og:description" content="Your standing desk, in the Mac menu bar. Works with Bluetooth desks, or any desk by hand. Free and open source.">
 <meta property="og:url" content="https://standbar.day/">
 <meta property="og:image" content="https://standbar.day/icon-512.png">
 <meta name="color-scheme" content="light dark">
+<link rel="preload" href="fonts/Figtree.ttf" as="font" type="font/ttf" crossorigin>
 <style>
+  /* Figtree (SIL Open Font License, fonts/OFL.txt). Self-hosted: no requests to font services. */
+  @font-face {
+    font-family: "Figtree";
+    src: url("fonts/Figtree.ttf") format("truetype");
+    font-weight: 500 800;
+    font-display: swap;
+  }
+
   /* ---------- tokens (design system scales) ---------- */
   :root {
     --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px;
     --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px;
     --text-xs: 12px; --text-sm: 14px; --text-md: 16px; --text-lg: 18px; --text-xl: 22px;
     --text-2xl: 28px; --text-3xl: 36px;
+    --leading-tight: 1.15; --leading-normal: 1.45;
     --weight-regular: 500; --weight-bold: 700; --weight-heavy: 800;
     --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 20px; --radius-2xl: 28px;
     --radius-pill: 999px;
     --edge-sm: 4px; --edge-md: 6px;
     --tap-min: 44px;
     --duration-fast: 120ms; --duration-normal: 200ms; --ease-out: cubic-bezier(.2, .8, .3, 1.2);
-    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    --font: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --mono: ui-monospace, "SF Mono", Menlo, monospace;
   }
 
-  /* ---------- theme: Standbar (light) ---------- */
-  /* pair: onPrimary on primary >= 4.5 (6.45)   pair: success on surface >= 4.5 (5.29)
-     pair: text on bg >= 4.5 (13.88)
-     pair: textMuted on bg >= 4.5 (5.68)        pair: textMuted on surface >= 4.5 (6.15)
-     pair: onChrome on chrome >= 4.5 (12.91) */
+  /* ---------- theme: Standbar (light) — same roles and values as the app's Theme.swift ---------- */
   :root {
-    --color-bg: #F4F6FA;
+    --color-bg: #F3F6FC;
     --color-surface: #FFFFFF;
-    --color-surface-quiet: #E9EDF5;
-    --color-border: #DDE3EE;
-    --color-text: #1B2640;
-    --color-text-secondary: #34405A;
-    --color-text-muted: #55627A;
+    --color-surface-quiet: #E8EEFA;
+    --color-border: #D5DDEE;
+    --color-text: #0F1A3A;
+    --color-text-secondary: #2B3758;
+    --color-text-muted: #56627F;
     --color-link: #1B51DC;
     --color-primary: #1B51DC;
+    --color-primary-hover: #1747C4;
     --color-primary-edge: #123A9E;
     --color-on-primary: #FFFFFF;
-    --color-chrome: #24314F;
-    --color-chrome-edge: #111A2E;
+    --color-chrome: #0B7A64;      /* selection and controls (deep teal) */
+    --color-chrome-edge: #075646;
     --color-on-chrome: #FFFFFF;
-    --color-success: #0B7A61;   /* the goal part of a progress bar (icon teal, darkened for text) */
-    --color-extra: #1B51DC;     /* time past the goal */
-    --color-code-bg: #1B2640;
-    --color-code-text: #E7ECF7;
+    --color-progress: #2AD9B1;    /* the goal part of a progress bar (icon teal) */
+    --color-extra: #4B84F5;       /* time past the goal */
+    --color-code-bg: #0F1A3A;
+    --color-code-text: #E8EDF8;
+    --color-pace: #2FB344;        /* menu bar icon when the goal is reached */
   }
 
   /* ---------- theme: Standbar (dark) ---------- */
-  /* pair: onPrimary on primary >= 4.5 (8.04)   pair: text on bg >= 4.5 (15.75)
-     pair: textMuted on surface >= 4.5 (6.91)   pair: onChrome on chrome >= 4.5 (12.68) */
   @media (prefers-color-scheme: dark) {
     :root {
-      --color-bg: #0E1220;
-      --color-surface: #171C2C;
-      --color-surface-quiet: #222940;
-      --color-border: #2A3250;
-      --color-text: #E7ECF7;
-      --color-text-secondary: #C4CCDD;
-      --color-text-muted: #9AA6BD;
-      --color-link: #9DB6FF;
-      --color-primary: #86A8FF;
-      --color-primary-edge: #4E6FC4;
-      --color-on-primary: #0E1220;
-      --color-chrome: #C9D5F2;
-      --color-chrome-edge: #8593B5;
-      --color-on-chrome: #0E1220;
-      --color-success: #2AD9B1;
-      --color-extra: #86A8FF;
-      --color-code-bg: #05070D;
-      --color-code-text: #E7ECF7;
+      --color-bg: #0C1222;
+      --color-surface: #141C30;
+      --color-surface-quiet: #1C2640;
+      --color-border: #2A3552;
+      --color-text: #E8EDF8;
+      --color-text-secondary: #C3CCE0;
+      --color-text-muted: #95A0BC;
+      --color-link: #9DB8FA;
+      --color-primary: #7FA2F7;
+      --color-primary-hover: #93B1F9;
+      --color-primary-edge: #4C70C8;
+      --color-on-primary: #0C1222;
+      --color-chrome: #3FD9B5;
+      --color-chrome-edge: #23A585;
+      --color-on-chrome: #0C1222;
+      --color-progress: #2AD9B1;
+      --color-extra: #7FA2F7;
+      --color-code-bg: #05080F;
+      --color-code-text: #E8EDF8;
+      --color-pace: #3DD158;
     }
   }
 
@@ -92,16 +100,16 @@
     margin: 0;
     background: var(--color-bg);
     color: var(--color-text);
-    font: var(--weight-regular) var(--text-md)/1.45 var(--font);
+    font: var(--weight-regular) var(--text-md)/var(--leading-normal) var(--font);
     -webkit-font-smoothing: antialiased;
   }
+  button { font: inherit; color: inherit; }
   a { color: var(--color-link); font-weight: var(--weight-bold); text-underline-offset: 3px; }
-  h1, h2, h3 { line-height: 1.15; font-weight: var(--weight-heavy); margin: 0; }
+  h1, h2, h3 { line-height: var(--leading-tight); font-weight: var(--weight-heavy); margin: 0; }
   p { margin: 0; }
   .icon { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2.25;
           stroke-linecap: round; stroke-linejoin: round; flex: none; }
   .wrap { max-width: 1080px; margin: 0 auto; padding-inline: var(--space-6); }
-  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   :focus-visible { outline: 3px solid var(--color-link); outline-offset: 3px; border-radius: var(--radius-sm); }
 
   /* ---------- top bar ---------- */
@@ -111,7 +119,7 @@
   .brand img { width: 32px; height: 32px; }
   .top nav { display: flex; gap: var(--space-2); }
   .navlink { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap-min);
-             padding-inline: var(--space-3); border-radius: var(--radius-pill); text-decoration: none;
+             padding-inline: var(--space-4); border-radius: var(--radius-pill); text-decoration: none;
              color: var(--color-text-secondary); font-size: var(--text-sm); }
   .navlink:hover { background: var(--color-surface-quiet); }
 
@@ -119,29 +127,40 @@
   .button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
             min-height: 56px; padding-inline: var(--space-8); border-radius: var(--radius-pill);
             font-size: var(--text-xl); font-weight: var(--weight-heavy); line-height: 1; text-decoration: none;
-            transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
+            transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out),
+                        background-color var(--duration-normal) var(--ease-out); }
   .button--primary { color: var(--color-on-primary); background: var(--color-primary);
                      box-shadow: 0 var(--edge-md) 0 var(--color-primary-edge); }
-  .button--primary:hover { filter: brightness(1.05); }
+  .button--primary:hover { background: var(--color-primary-hover); }
   .button--primary:active { transform: translateY(var(--edge-md)); box-shadow: 0 0 0 var(--color-primary-edge); }
 
+  /* Copy: a control, so chrome on its edge (one primary per page stays the download). */
   .chip-button { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap-min);
                  padding-inline: var(--space-4); border: 0; border-radius: var(--radius-pill); cursor: pointer;
-                 font: var(--weight-bold) var(--text-sm)/1 var(--font);
+                 font-weight: var(--weight-bold); font-size: var(--text-sm); line-height: 1;
                  color: var(--color-on-chrome); background: var(--color-chrome);
                  box-shadow: 0 var(--edge-sm) 0 var(--color-chrome-edge);
                  transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
   .chip-button:active { transform: translateY(var(--edge-sm)); box-shadow: 0 0 0 var(--color-chrome-edge); }
 
+  /* Segmented (design system): a quiet pill, the chosen option in chrome. */
+  .segmented { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius-pill);
+               background: var(--color-surface-quiet); }
+  .segmented button { min-height: 40px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-pill);
+                      background: none; cursor: pointer; font-size: var(--text-sm); font-weight: var(--weight-bold);
+                      color: var(--color-text-secondary); white-space: nowrap;
+                      transition: background-color var(--duration-normal) var(--ease-out); }
+  .segmented button[aria-checked="true"] { color: var(--color-on-chrome); background: var(--color-chrome); }
+
   /* ---------- hero ---------- */
-  .hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: var(--space-12); align-items: center;
+  .hero { display: grid; grid-template-columns: 1fr 380px; gap: var(--space-12); align-items: center;
           padding-block: var(--space-10) var(--space-12); }
   .hero > * { min-width: 0; }
   .hero-icon { display: block; width: 88px; height: 88px; margin-bottom: var(--space-6); }
-  .hero h1 { font-size: 56px; letter-spacing: -0.02em; }
+  .hero h1 { font-size: var(--text-3xl); letter-spacing: -0.01em; }
   .hero h1 span { color: var(--color-primary); }
-  .lede { margin-top: var(--space-5); font-size: var(--text-xl); color: var(--color-text-secondary); max-width: 34ch; }
-  .cta { margin-top: var(--space-8); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-6); }
+  .lede { margin-top: var(--space-5); font-size: var(--text-xl); color: var(--color-text-secondary); max-width: 36ch; }
+  .cta { margin-top: var(--space-8); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-5) var(--space-6); }
   .meta { color: var(--color-text-muted); font-size: var(--text-sm); }
 
   .brew { margin-top: var(--space-8); }
@@ -152,67 +171,112 @@
   .code code { flex: 1; font: var(--weight-regular) var(--text-md)/1.4 var(--mono); overflow-x: auto; white-space: nowrap; padding-block: var(--space-2); }
   .code code span { display: block; }
   .code code span::before { content: "$ "; opacity: .55; }
-  .code .chip-button { background: var(--color-surface); color: var(--color-text); box-shadow: 0 var(--edge-sm) 0 var(--color-border); }
-  @media (prefers-color-scheme: dark) {
-    .code .chip-button { background: var(--color-surface-quiet); color: var(--color-text); box-shadow: 0 var(--edge-sm) 0 #0A0D18; }
-  }
 
-  /* ---------- menu mock ---------- */
-  .stage { position: relative; display: flex; justify-content: center; }
-  .menubar { position: absolute; top: 0; left: 0; right: 0; height: 30px; border-radius: var(--radius-md) var(--radius-md) 0 0;
+  /* ---------- app preview: a copy of the real menu (MenuView.swift), at its real size ---------- */
+  .stage { display: flex; flex-direction: column; align-items: center; gap: var(--space-5); }
+  .menubar { align-self: stretch; height: 32px; border-radius: var(--radius-md);
              background: var(--color-surface-quiet); display: flex; justify-content: flex-end; align-items: center;
              gap: var(--space-4); padding-inline: var(--space-4); font-size: var(--text-sm); font-weight: var(--weight-bold);
              color: var(--color-text-secondary); }
-  .menubar .active { padding: 2px var(--space-2); border-radius: 6px; background: var(--color-border); color: var(--color-text); }
-  .mock-frame { width: 100%; max-width: 420px; padding-top: 42px; }
-  .panel { margin-left: auto; width: 320px; max-width: 100%; background: var(--color-surface);
-           border: 1px solid var(--color-border); border-radius: var(--radius-xl); padding: var(--space-4);
-           font-size: 13px; color: var(--color-text); }
-  .panel-head { display: flex; justify-content: space-between; align-items: baseline; }
-  .panel-head b { font-size: var(--text-md); font-weight: var(--weight-heavy); }
-  .status { color: var(--color-text-muted); font-size: var(--text-xs); }
-  .status::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
-                    background: var(--color-success); margin-right: 5px; vertical-align: 1px; }
-  .height { text-align: center; padding-block: var(--space-4) var(--space-3); }
-  .height strong { font-size: var(--text-3xl); font-weight: var(--weight-heavy); font-variant-numeric: tabular-nums; }
-  .height small { font-size: var(--text-md); color: var(--color-text-muted); font-weight: var(--weight-bold); }
-  .row { display: flex; gap: var(--space-2); }
-  .row span { flex: 1; text-align: center; padding: 7px 0; border-radius: var(--radius-sm); background: var(--color-surface-quiet);
-              font-weight: var(--weight-bold); }
-  .row span.on { background: var(--color-chrome); color: var(--color-on-chrome); }
-  .divider { height: 1px; background: var(--color-border); margin-block: var(--space-4); }
-  .label { font-size: var(--text-xs); font-weight: var(--weight-bold); color: var(--color-text-muted); text-transform: uppercase; letter-spacing: .04em; }
-  .goal { margin-top: var(--space-3); }
-  .goal-top { display: flex; flex-wrap: wrap; gap: 2px var(--space-2); justify-content: space-between; margin-bottom: 5px; }
-  .goal-top b { font-weight: var(--weight-bold); }
-  .goal-top em { font-style: normal; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
-  .goal-top .plus { color: var(--color-extra); font-weight: var(--weight-bold); }
-  .bar { position: relative; height: 9px; border-radius: var(--radius-pill); background: var(--color-surface-quiet); overflow: hidden; display: flex; }
+  .menubar .active { display: inline-flex; align-items: center; gap: 6px; padding: 2px var(--space-2); border-radius: 6px;
+                     background: var(--color-border); color: var(--color-text); font-variant-numeric: tabular-nums; }
+  .menubar .desk-mark { width: 22px; height: 18px; color: var(--color-pace); }
+
+  .app { width: 340px; max-width: 100%; margin-top: calc(var(--space-3) * -1); padding: var(--space-5);
+         display: grid; gap: var(--space-4); background: var(--color-bg); color: var(--color-text);
+         border: 1px solid var(--color-border); border-radius: var(--radius-xl); line-height: var(--leading-tight); }
+  .app-head { display: flex; align-items: center; gap: var(--space-2); }
+  .app-head img { width: 28px; height: 28px; }
+  .app-head b { font-size: var(--text-lg); font-weight: var(--weight-heavy); margin-inline-end: auto; }
+  .app-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding-inline: var(--space-3);
+              border-radius: var(--radius-pill); background: var(--color-surface-quiet);
+              font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-text-secondary); }
+  .app-pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--color-chrome); }
+
+  .app-desk { display: flex; align-items: center; gap: var(--space-4); }
+  .app-desk .left { flex: 1; display: grid; justify-items: center; gap: var(--space-3); }
+  .app-height { font-size: var(--text-3xl); font-weight: var(--weight-heavy); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .app-height small { font-size: var(--text-md); font-weight: var(--weight-bold); color: var(--color-text-muted); }
+  .app-now { display: flex; align-items: center; gap: var(--space-1); margin-top: 2px; justify-content: center;
+             font-size: var(--text-sm); color: var(--color-text-muted); }
+  .holds { display: flex; gap: var(--space-3); }
+  .hold { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
+          background: var(--color-surface); border: 2px solid var(--color-border); color: var(--color-text-secondary);
+          box-shadow: 0 var(--edge-sm) 0 var(--color-border); font-size: 21px; }
+  .app-desk .right { width: 152px; display: grid; gap: var(--space-3); }
+  .preset { display: flex; align-items: center; gap: var(--space-1); }
+  .preset .save { display: grid; place-items: center; width: 32px; height: 44px; color: var(--color-text-muted); font-size: 16px; }
+  .move { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px;
+          border-radius: var(--radius-pill); font-size: var(--text-lg); font-weight: var(--weight-heavy);
+          font-variant-numeric: tabular-nums; }
+  .move .icon { font-size: 18px; }
+  .move--quiet { background: var(--color-surface); border: 2px solid var(--color-border); color: var(--color-text);
+                 box-shadow: 0 var(--edge-sm) 0 var(--color-border); }
+  .move--primary { background: var(--color-primary); color: var(--color-on-primary);
+                   box-shadow: 0 var(--edge-sm) 0 var(--color-primary-edge); }
+
+  .app-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-xl);
+              padding: var(--space-4); }
+  .app-card h3 { font-size: var(--text-lg); margin-bottom: var(--space-3); }
+  .goal + .goal { margin-top: var(--space-3); }
+  .goal-top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); margin-bottom: 6px; }
+  .goal-top b { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-md); font-weight: var(--weight-bold); }
+  .goal-top em { font-style: normal; font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-text-secondary);
+                 font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .goal-top .plus { color: var(--color-extra); }
+  .live { width: 6px; height: 6px; border-radius: 50%; background: var(--color-chrome); animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  .bar { height: 10px; border-radius: var(--radius-pill); background: var(--color-surface-quiet); overflow: hidden; display: flex; }
   .bar i { display: block; height: 100%; }
-  .bar .done { background: var(--color-success); }
+  .bar .done { background: var(--color-progress); }
   .bar .extra { background: var(--color-extra); }
-  .bar.counting i:last-child { background-image: repeating-linear-gradient(-45deg, rgba(255,255,255,.28) 0 6px, transparent 6px 12px);
+  .bar.counting i:last-child { background-image: repeating-linear-gradient(-45deg, rgba(255,255,255,.3) 0 6px, transparent 6px 12px);
                                background-size: 17px 17px; animation: stripes 1s linear infinite; }
   @keyframes stripes { to { background-position: 17px 0; } }
-  .counting-tag { color: var(--color-success); font-weight: var(--weight-bold); font-size: var(--text-xs); }
-  .counting-tag::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px;
-                          background: currentColor; vertical-align: 1px; animation: pulse 1.2s ease-in-out infinite; }
-  @keyframes pulse { 50% { opacity: .25; } }
-  .watch { display: flex; justify-content: space-between; align-items: center; margin-top: var(--space-4); }
-  .watch strong { font: var(--weight-heavy) var(--text-lg)/1 var(--mono); }
-  .watch span { padding: 6px var(--space-3); border-radius: var(--radius-sm); background: var(--color-primary);
-                color: var(--color-on-primary); font-weight: var(--weight-bold); }
+  .app-card p.small { margin-top: var(--space-3); font-size: var(--text-sm); color: var(--color-text-muted); }
+
+  .walk { display: flex; align-items: center; gap: var(--space-3); }
+  .play { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; flex: none;
+          background: var(--color-chrome); color: var(--color-on-chrome); box-shadow: 0 var(--edge-sm) 0 var(--color-chrome-edge); }
+  .play .icon { font-size: 20px; fill: currentColor; }
+  .clock { font-size: var(--text-xl); font-weight: var(--weight-heavy); font-variant-numeric: tabular-nums; }
+  .clock-sub { font-size: var(--text-sm); color: var(--color-text-muted); margin-top: 2px; }
+
+  .manual { text-align: center; display: grid; justify-items: center; gap: var(--space-1); padding-top: var(--space-5); }
+  .manual .figure { font-size: 28px; color: var(--color-chrome); }
+  .manual .clock { font-size: var(--text-3xl); }
+  .manual .app-primary { margin-top: var(--space-3); }
+  .app-primary { width: 100%; display: flex; align-items: center; justify-content: center; min-height: 52px;
+                 border-radius: var(--radius-pill); background: var(--color-primary); color: var(--color-on-primary);
+                 font-size: var(--text-xl); font-weight: var(--weight-heavy); box-shadow: 0 var(--edge-sm) 0 var(--color-primary-edge); }
+  .connect { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding-inline: var(--space-3);
+             border-radius: var(--radius-pill); background: var(--color-surface-quiet); color: var(--color-link);
+             font-size: var(--text-sm); font-weight: var(--weight-bold); }
+
+  .app-hint { text-align: center; font-size: var(--text-sm); color: var(--color-text-muted); }
+  .app-foot { display: flex; align-items: center; gap: var(--space-4); padding-top: var(--space-3);
+              border-top: 1px solid var(--color-border); font-size: var(--text-md); font-weight: var(--weight-bold);
+              color: var(--color-text-secondary); }
+  .app-foot span { display: inline-flex; align-items: center; gap: 6px; }
+  .app-foot span:last-child { margin-inline-start: auto; color: var(--color-text-muted); }
+
+  [data-mode="desk"] .only-manual, [data-mode="manual"] .only-desk { display: none; }
 
   /* ---------- sections ---------- */
   section { padding-block: var(--space-12); }
   .section-title { font-size: var(--text-2xl); }
   .section-sub { margin-top: var(--space-2); color: var(--color-text-muted); font-size: var(--text-lg); }
-  .features { margin-top: var(--space-8); display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
+  .features { margin-top: var(--space-8); display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); }
   .card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-xl); padding: var(--space-6); }
   .card .badge { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-md);
-                 background: var(--color-surface-quiet); color: var(--color-primary); font-size: var(--text-xl); }
+                 background: var(--color-surface-quiet); color: var(--color-chrome); font-size: var(--text-xl); }
   .card h3 { margin-top: var(--space-4); font-size: var(--text-lg); }
   .card p { margin-top: var(--space-2); color: var(--color-text-muted); }
+  .card .tag { display: inline-block; margin-inline-start: var(--space-1); padding: 2px var(--space-2); border-radius: var(--radius-pill);
+               font-size: var(--text-xs); font-weight: var(--weight-bold); vertical-align: 2px;
+               background: var(--color-chrome); color: var(--color-on-chrome); }
+  .paces { display: flex; gap: 6px; margin-top: var(--space-3); }
+  .paces svg { width: 22px; height: 18px; }
   kbd { font: var(--weight-bold) var(--text-sm)/1 var(--font); padding: 2px 6px; border-radius: 6px;
         background: var(--color-surface-quiet); border: 1px solid var(--color-border); color: var(--color-text); }
 
@@ -229,12 +293,12 @@
   .privacy { display: flex; gap: var(--space-6); align-items: flex-start; background: var(--color-surface-quiet);
              border-radius: var(--radius-2xl); padding: var(--space-8); }
   .privacy .badge { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: var(--radius-lg);
-                    background: var(--color-surface); color: var(--color-primary); font-size: var(--text-2xl); flex: none; }
+                    background: var(--color-surface); color: var(--color-chrome); font-size: var(--text-2xl); flex: none; }
   .privacy h2 { font-size: var(--text-xl); }
   .privacy p { margin-top: var(--space-2); color: var(--color-text-secondary); max-width: 62ch; }
 
   .install { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin-top: var(--space-8); }
-  .install ol { margin: var(--space-3) 0 0; padding-left: var(--space-6); color: var(--color-text-secondary); }
+  .install ol { margin: var(--space-3) 0 0; padding-inline-start: var(--space-6); color: var(--color-text-secondary); }
   .install code, .note code { font: var(--weight-regular) var(--text-sm)/1.4 var(--mono); padding: 2px 6px; border-radius: 6px; background: var(--color-surface-quiet); color: var(--color-text); }
   .install li + li { margin-top: var(--space-2); }
 
@@ -242,22 +306,25 @@
   footer .links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin-bottom: var(--space-3); }
   footer a { color: var(--color-text-secondary); }
 
-  /* ---------- small screens ---------- */
+  /* ---------- smaller screens ---------- */
+  @media (max-width: 960px) {
+    .features { grid-template-columns: 1fr 1fr; }
+  }
   @media (max-width: 860px) {
     .hero { grid-template-columns: 1fr; gap: var(--space-10); padding-top: var(--space-6); }
-    .hero h1 { font-size: 44px; }
-    .features { grid-template-columns: 1fr 1fr; }
     .install { grid-template-columns: 1fr; }
   }
   @media (max-width: 560px) {
     .wrap { padding-inline: var(--space-4); }
-    .hero h1 { font-size: var(--text-3xl); }
+    .hero h1 { font-size: var(--text-2xl); }
     .lede { font-size: var(--text-lg); }
     .features { grid-template-columns: 1fr; }
     .privacy { flex-direction: column; padding: var(--space-6); }
     .button { width: 100%; }
     .code code { white-space: normal; overflow-wrap: anywhere; }
     .navlink span { display: none; }
+    .app { padding: var(--space-4); }
+    .app-desk .right { width: 140px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -266,7 +333,7 @@
 </head>
 <body>
 
-<!-- Lucide icons (ISC licence) -->
+<!-- Lucide icons (ISC licence), plus the Standbar desk mark -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
@@ -275,11 +342,27 @@
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
   <symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></symbol>
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+  <symbol id="i-bars" viewBox="0 0 24 24"><rect x="3" y="8" width="4" height="12" rx="1"/><rect x="10" y="4" width="4" height="16" rx="1"/><rect x="17" y="11" width="4" height="9" rx="1"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
   <symbol id="i-keyboard" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-bt" viewBox="0 0 24 24"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></symbol>
+  <symbol id="i-bt-off" viewBox="0 0 24 24"><path d="m17 17-5 5V12l-5 5"/><path d="m2 2 20 20"/><path d="M14.5 9.5 17 7l-5-5v4.5"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+  <symbol id="i-stand" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><path d="m9 20 3-6 3 6"/><path d="m6 8 6 2 6-2"/><path d="M12 10v4"/></symbol>
+  <symbol id="i-chair" viewBox="0 0 24 24"><path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3"/><path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H7v-2a2 2 0 0 0-4 0z"/><path d="M5 18v2"/><path d="M19 18v2"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4 19 12 7 20Z"/></symbol>
   <symbol id="i-github" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></symbol>
+  <!-- the menu bar icon: desk and chevrons (assets/icons/svg/standbar-mark.svg without the ring) -->
+  <symbol id="i-desk" viewBox="277 304 470 382">
+    <g fill="currentColor"><rect x="277" y="452" width="470" height="70" rx="20"/><rect x="322" y="500" width="62" height="186" rx="18"/><rect x="640" y="500" width="62" height="186" rx="18"/></g>
+    <path d="M460 376 512 324 564 376M460 592 512 644 564 592" fill="none" stroke="currentColor" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
 </svg>
 
 <header class="wrap top">
@@ -296,7 +379,7 @@
     <div>
       <img class="hero-icon" src="favicon.svg" alt="Standbar app icon" width="88" height="88">
       <h1>Your standing desk,<br><span>in the menu bar.</span></h1>
-      <p class="lede">Move your Bluetooth desk from your Mac, track how long you stand and walk each day, and get a nudge when you fall behind.</p>
+      <p class="lede">Move your Bluetooth desk from your Mac, or track standing by hand with any desk. See how long you stand and walk each day, and get a nudge when you fall behind.</p>
 
       <div class="cta">
         <a class="button button--primary" href="https://github.com/standbar/standbar/releases/latest/download/Standbar.dmg">
@@ -314,25 +397,82 @@
       </div>
     </div>
 
-    <div class="stage" aria-hidden="true">
-      <div class="mock-frame">
-        <div class="menubar"><span>Wi‑Fi</span><span class="active">↕ 112.0</span><span>Thu 14:05</span></div>
-        <div class="panel">
-          <div class="panel-head"><b>Standbar</b><span class="status">Connected · Desk 8F21</span></div>
-          <div class="height"><strong>112.0</strong> <small>cm</small></div>
-          <div class="row"><span>▼</span><span>Stop</span><span>▲</span></div>
-          <div class="row" style="margin-top:8px"><span>Sit · 72</span><span class="on">Stand · 112</span></div>
-          <div class="divider"></div>
-          <div class="label">Today</div>
+    <div class="stage" id="stage" data-mode="desk">
+      <div class="segmented" role="radiogroup" aria-label="Show the app">
+        <button type="button" role="radio" aria-checked="true" data-show="desk">With a Bluetooth desk</button>
+        <button type="button" role="radio" aria-checked="false" data-show="manual">Without one</button>
+      </div>
+
+      <div class="menubar" aria-hidden="true">
+        <span>Wi‑Fi</span>
+        <span class="active only-desk"><svg class="desk-mark"><use href="#i-desk"/></svg></span>
+        <span class="active only-manual"><svg class="icon"><use href="#i-stand"/></svg>0:24:10</span>
+        <span>Thu 14:05</span>
+      </div>
+
+      <!-- A picture of the app's menu, not a working control. -->
+      <div class="app" role="img" aria-label="The Standbar menu: desk height and buttons to move it, today's standing and walking progress, and a walking stopwatch.">
+        <div class="app-head">
+          <img src="favicon.svg" alt="">
+          <b>Standbar</b>
+          <span class="app-pill only-desk">Desk 8F21</span>
+          <span class="connect only-manual"><svg class="icon"><use href="#i-bt"/></svg>Connect desk</span>
+        </div>
+
+        <div class="app-desk only-desk">
+          <div class="left">
+            <div>
+              <div class="app-height">112.0 <small>cm</small></div>
+              <div class="app-now"><svg class="icon"><use href="#i-stand"/></svg>Standing</div>
+            </div>
+            <div class="holds">
+              <span class="hold"><svg class="icon"><use href="#i-down"/></svg></span>
+              <span class="hold"><svg class="icon"><use href="#i-up"/></svg></span>
+            </div>
+          </div>
+          <div class="right">
+            <div class="preset">
+              <span class="save"><svg class="icon"><use href="#i-save"/></svg></span>
+              <span class="move move--quiet"><svg class="icon"><use href="#i-stand"/></svg>112.0</span>
+            </div>
+            <div class="preset">
+              <span class="save"><svg class="icon"><use href="#i-save"/></svg></span>
+              <span class="move move--primary"><svg class="icon"><use href="#i-chair"/></svg>72.0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="app-card manual only-manual">
+          <svg class="icon figure"><use href="#i-stand"/></svg>
+          <div class="clock">0:24:10</div>
+          <div class="clock-sub">Standing, counting</div>
+          <span class="app-primary">Stop standing</span>
+        </div>
+
+        <div class="app-card">
+          <h3>Today</h3>
           <div class="goal">
-            <div class="goal-top"><b>Standing <span class="counting-tag">counting</span></b><em>2 h 18 min / 2 h · <span class="plus">+18 min</span></em></div>
+            <div class="goal-top"><b>Standing <span class="live"></span></b><em>2 h 18 min / 2 h · <span class="plus">+18</span></em></div>
             <div class="bar counting"><i class="done" style="width:87%"></i><i class="extra" style="width:13%"></i></div>
           </div>
           <div class="goal">
             <div class="goal-top"><b>Walking</b><em>12 min / 30 min</em></div>
             <div class="bar"><i class="done" style="width:40%"></i></div>
           </div>
-          <div class="watch"><strong>00:12:04</strong><span>Start walk</span></div>
+        </div>
+
+        <div class="app-card walk">
+          <span class="play"><svg class="icon"><use href="#i-play"/></svg></span>
+          <div><div class="clock">0:12:04</div><div class="clock-sub">Paused</div></div>
+        </div>
+
+        <p class="app-hint only-desk">Hold ↑↓ to move · Space walks · Esc stops</p>
+        <p class="app-hint only-manual">S to stand · Space to walk</p>
+
+        <div class="app-foot">
+          <span><svg class="icon"><use href="#i-bars"/></svg>History</span>
+          <span><svg class="icon"><use href="#i-sliders"/></svg>Settings</span>
+          <span>Quit</span>
         </div>
       </div>
     </div>
@@ -344,9 +484,16 @@
       <p class="section-sub">A small app that stays out of the way until you need it.</p>
       <div class="features">
         <article class="card"><span class="badge"><svg class="icon"><use href="#i-updown"/></svg></span>
-          <h3>Desk controls</h3><p>Live height, hold to move up or down, and saved Sit and Stand heights. The desk reconnects on its own.</p></article>
+          <h3>Desk controls</h3><p>Live height, hold to move up or down, and one click to go to your saved Sit or Stand height. The desk reconnects on its own.</p></article>
+        <article class="card"><span class="badge"><svg class="icon"><use href="#i-bt-off"/></svg></span>
+          <h3>No Bluetooth desk? <span class="tag">New</span></h3><p>Use Standbar with any desk. Press Start standing when you stand up and Stop when you sit, and it counts toward your goal the same way.</p></article>
         <article class="card"><span class="badge"><svg class="icon"><use href="#i-target"/></svg></span>
           <h3>Daily goals</h3><p>Standing time counts by itself whenever the desk is up. Time past your goal shows in blue.</p></article>
+        <article class="card"><span class="badge"><svg class="icon"><use href="#i-gauge"/></svg></span>
+          <h3>Your pace at a glance</h3><p>The menu bar icon turns from orange to green as you catch up with today's standing goal.</p>
+          <div class="paces" aria-hidden="true">
+            <svg style="color:#F08A24"><use href="#i-desk"/></svg><svg style="color:#E8C21A"><use href="#i-desk"/></svg><svg style="color:#99D133"><use href="#i-desk"/></svg><svg style="color:var(--color-pace)"><use href="#i-desk"/></svg>
+          </div></article>
         <article class="card"><span class="badge"><svg class="icon"><use href="#i-timer"/></svg></span>
           <h3>Walking stopwatch</h3><p>Made for walking pads. It runs right in the menu bar so you can see it at a glance.</p></article>
         <article class="card"><span class="badge"><svg class="icon"><use href="#i-moon"/></svg></span>
@@ -357,17 +504,18 @@
           <h3>History</h3><p>Charts for the last 7 to 90 days, with averages, streaks and the days you met your goal.</p></article>
       </div>
       <p class="note"><svg class="icon" style="vertical-align:-3px"><use href="#i-keyboard"/></svg>
-        With the menu open, hold <kbd>↑</kbd> <kbd>↓</kbd> to move the desk, <kbd>Space</kbd> to start or pause walking, <kbd>Esc</kbd> to stop.</p>
+        With the menu open, hold <kbd>↑</kbd> <kbd>↓</kbd> to move the desk, <kbd>Space</kbd> to start or pause walking, <kbd>Esc</kbd> to stop. Without a desk, <kbd>S</kbd> starts standing.</p>
     </div>
   </section>
 
   <section id="desks">
     <div class="wrap">
       <h2 class="section-title">Works with your desk</h2>
-      <p class="section-sub">Standbar talks to desks over Bluetooth. No extra hardware or account needed.</p>
+      <p class="section-sub">Standbar talks to desks over Bluetooth, with no extra hardware or account. Any other desk works by hand.</p>
       <div class="desks">
         <div class="desk"><div><b>Linak</b><p>Bluetooth desks such as IKEA Idåsen</p></div><span class="pill ok">Supported</span></div>
         <div class="desk"><div><b>Jiecang</b><p>Uplift with the Uplift Connect adapter, Desky and others</p></div><span class="pill">Experimental</span></div>
+        <div class="desk"><div><b>Any other desk</b><p>Manual desks, crank desks, desks without Bluetooth: track standing by hand</p></div><span class="pill ok">Supported</span></div>
       </div>
       <p class="note">Have a Jiecang-based desk? <a href="https://github.com/standbar/standbar/issues">Tell us how it works</a>.</p>
     </div>
@@ -395,7 +543,7 @@
             <li><a href="https://github.com/standbar/standbar/releases/latest/download/Standbar.dmg">Download Standbar.dmg</a>.</li>
             <li>Open it and drag Standbar into Applications.</li>
             <li>Open Standbar. It appears in the menu bar, not the Dock.</li>
-            <li>Allow Bluetooth, click <b>Connect to desk</b> and pick your desk.</li>
+            <li>Allow Bluetooth, click <b>Connect desk</b> and pick your desk. No Bluetooth desk? Turn on <b>I don't have a Bluetooth desk</b> in Settings.</li>
           </ol>
         </div>
         <div class="card">
@@ -421,7 +569,7 @@
     <a href="https://github.com/standbar/standbar/issues">Report a problem</a>
     <a href="https://github.com/standbar/standbar/blob/main/LICENSE">MIT licence</a>
   </div>
-  <p>Standbar is an independent project. It isn't made by or affiliated with Linak, IKEA, Uplift, Desky or Jiecang.</p>
+  <p>Standbar is an independent project. It isn't made by or affiliated with Linak, IKEA, Uplift, Desky or Jiecang. Set in Figtree (SIL Open Font License).</p>
 </footer>
 
 <script>
@@ -436,6 +584,14 @@
       btn.querySelector('span').textContent = 'Copy';
     }, 1600);
   });
+
+  // Preview switch: the app with a Bluetooth desk, or tracking by hand.
+  const stage = document.getElementById('stage');
+  const options = stage.querySelectorAll('[data-show]');
+  options.forEach(o => o.addEventListener('click', () => {
+    stage.dataset.mode = o.dataset.show;
+    options.forEach(x => x.setAttribute('aria-checked', String(x === o)));
+  }));
 </script>
 </body>
 </html>
