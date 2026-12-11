@@ -16,13 +16,18 @@ struct DeskControlApp: App {
         _reminders = StateObject(wrappedValue: Reminders(tracker: tracker))
     }
 
-    /// Version 1.0 used the bundle ID "local.deskcontrol.DeskControl". Copy its settings and history once.
+    /// Earlier builds used other bundle IDs. Copy their settings and history once, newest first,
+    /// without overwriting anything already set.
+    private static let previousBundleIDs = ["com.alidoost.deskcontrol", "local.deskcontrol.DeskControl"]
+
     private static func migrateSettings() {
         let d = UserDefaults.standard
-        guard !d.bool(forKey: "migratedFromLocalID"),
-              let old = d.persistentDomain(forName: "local.deskcontrol.DeskControl") else { return }
-        for (k, v) in old where d.object(forKey: k) == nil { d.set(v, forKey: k) }
-        d.set(true, forKey: "migratedFromLocalID")
+        guard !d.bool(forKey: "migratedFromPreviousIDs") else { return }
+        for id in previousBundleIDs {
+            guard let old = d.persistentDomain(forName: id) else { continue }
+            for (k, v) in old where d.object(forKey: k) == nil && !k.hasPrefix("migrated") { d.set(v, forKey: k) }
+        }
+        d.set(true, forKey: "migratedFromPreviousIDs")
     }
 
     var body: some Scene {
