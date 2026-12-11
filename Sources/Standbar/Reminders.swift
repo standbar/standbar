@@ -1,5 +1,29 @@
 import AppKit
+import Combine
 import UserNotifications
+
+/// How today's standing compares with the pace needed to reach the goal. Colors the menu bar icon.
+enum Pace: Int {
+    case behind, slightlyBehind, onTrack, reached
+
+    var color: NSColor {
+        switch self {
+        case .behind: return .systemOrange
+        case .slightlyBehind: return .systemYellow
+        case .onTrack: return NSColor(calibratedRed: 0.6, green: 0.82, blue: 0.2, alpha: 1)   // yellow-green
+        case .reached: return .systemGreen
+        }
+    }
+
+    var label: String {
+        switch self {
+        case .behind: return "behind on standing"
+        case .slightlyBehind: return "a little behind on standing"
+        case .onTrack: return "on track for standing"
+        case .reached: return "standing goal reached"
+        }
+    }
+}
 
 /// Sends a notification when you're behind on today's goals.
 /// "Behind" = less done than you'd expect at this point of your active hours.
@@ -14,9 +38,11 @@ final class Reminders: NSObject, ObservableObject, UNUserNotificationCenterDeleg
     @Published var weekdaysOnly: Bool  { didSet { defaults.set(weekdaysOnly, forKey: "remindWeekdays") } }
     @Published var intervalMin: Int    { didSet { defaults.set(intervalMin, forKey: "remindInterval") } }
     @Published private(set) var permission: UNAuthorizationStatus = .notDetermined
+    @Published private(set) var pace: Pace = .onTrack
 
     private var lastSent: Date?
     private var timer: Timer?
+    private var subs: Set<AnyCancellable> = []
 
     static let category = "BEHIND"
     static let actionStand = "STAND_UP"
@@ -40,9 +66,49 @@ final class Reminders: NSObject, ObservableObject, UNUserNotificationCenterDeleg
         ])
         refreshPermission()
 
-        let t = Timer(timeInterval: 60, repeats: true) { [weak self] _ in self?.check() }
+        let t = Timer(timeInterval: 60, repeats: true) { [weak self] _ in
+            self?.updatePace()
+            self?.check()
+        }
         RunLoop.main.add(t, forMode: .common)
         timer = t
+
+        // Also follow today's time, the goal and the active hours as they change.
+        tracker.objectWillChange.merge(with: objectWillChange)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.updatePace() }
+            .store(in: &subs)
+        updatePace()
+    }
+
+    // MARK: Pace
+
+    /// Behind = standing expected by now (the goal spread over the active hours) minus standing done.
+    func currentPace(at now: Date = Date()) -> Pace {
+        let goal = tracker.standGoal
+        let done = tracker.today.stand
+        if goal <= 0 || done >= goal { return .reached }
+
+        let cal = Calendar.current
+        let frac: Double
+        if weekdaysOnly, cal.isDateInWeekend(now) {
+            frac = 0   // no pace to keep on days off
+        } else {
+            let c = cal.dateComponents([.hour, .minute], from: now)
+            let m = Double((c.hour ?? 0) * 60 + (c.minute ?? 0))
+            frac = endMinutes > startMinutes
+                ? min(max((m - Double(startMinutes)) / Double(endMinutes - startMinutes), 0), 1)
+                : 0
+        }
+        let behind = goal * frac - done
+        if behind <= 0 { return .onTrack }
+        if behind <= max(5 * 60, goal * 0.1) { return .slightlyBehind }
+        return .behind
+    }
+
+    private func updatePace() {
+        let p = currentPace()
+        if p != pace { pace = p }
     }
 
     // MARK: Permission
@@ -142,7 +208,12 @@ final class Reminders: NSObject, ObservableObject, UNUserNotificationCenterDeleg
         DispatchQueue.main.async {
             switch action {
             case Self.actionStand:
-                if let h = self.tracker.desk.stand { self.tracker.desk.move(to: h) }
+                let desk = self.tracker.desk
+                if desk.state == .connected {
+                    if let h = desk.stand { desk.move(to: h) }
+                } else {
+                    self.tracker.startManualStanding()   // no desk to move: count standing by hand
+                }
             case Self.actionWalk:
                 self.tracker.startWatch()
             default: break
