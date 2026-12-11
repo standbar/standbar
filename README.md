@@ -55,6 +55,16 @@ The code layout:
 | `Sources/DeskControl/Reminders.swift` | Notifications when you're behind |
 | `Sources/DeskControl/*View.swift`, `DeskControlApp.swift` | The menu bar UI and the Settings and History windows |
 
+## Releasing (maintainer)
+
+```sh
+./release.sh 1.1                     # notes from commits since the last release
+./release.sh 1.1 --notes-file n.md   # or your own notes
+DRY_RUN=1 ./release.sh 1.1           # check and build only, publish nothing
+```
+
+The script bumps the version, builds, signs and notarizes, then tags and pushes. It creates the GitHub release with the DMG and updates the cask in [alidoost/homebrew-tap](https://github.com/alidoost/homebrew-tap). Nothing is published until notarization has passed.
+
 ## Credits
 
 The Bluetooth protocols come from community reverse-engineering work, including:
