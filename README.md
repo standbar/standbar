@@ -10,6 +10,7 @@ A small macOS menu bar app for Bluetooth standing desks. It moves your desk, tra
 - **Keyboard:** while the menu is open, hold **↑ / ↓** to move the desk, **Space** to start or pause the walking stopwatch, **Esc** to stop.
 - **Daily goals:** standing time is counted automatically while the desk is above your standing height. It pauses when the screen is locked or asleep, or when you've been idle for a while.
 - **Walking stopwatch** for walking pads. It shows in the menu bar while it runs.
+- **No desk connection needed:** with a manual standing desk, a desk converter or a desk that's out of range, press **Start standing** (or **S**) and the time counts the same way. A setting hides the desk controls and turns Bluetooth off for people without a Bluetooth desk.
 - **History:** charts and stats for the last 7 to 90 days, including averages, streaks and days you met your goal.
 - **Reminders:** a notification when you're behind your goal pace during your active hours. It has buttons to stand up or start walking.
 - **Open at login.** The desk reconnects automatically.
@@ -65,6 +66,7 @@ The code layout:
 | `Sources/Standbar/DeskController.swift` | Scanning, connecting and moving the desk |
 | `Sources/Standbar/ActivityTracker.swift` | Standing and walking time, goals and the stopwatch |
 | `Sources/Standbar/Reminders.swift` | Notifications when you're behind |
+| `Sources/Standbar/Theme.swift` | Colours, type and button styles, from the design system |
 | `Sources/Standbar/*View.swift`, `StandbarApp.swift` | The menu bar UI and the Settings and History windows |
 
 ## Releasing (maintainer)
@@ -82,6 +84,8 @@ The script bumps the version, builds, signs and notarizes, then tags and pushes.
 The Bluetooth protocols come from community reverse-engineering work, including:
 - Linak: [linak-controller](https://github.com/rhyst/linak-controller) (formerly idasen-controller)
 - Jiecang / Uplift: [uplift-ble](https://github.com/librick/uplift-ble), [desk_control](https://github.com/C-Lock/desk_control), [uplift_desk_controller_app](https://github.com/Deadman96385/uplift_desk_controller_app), and [gabe565's Uplift notes](https://wiki.gabe565.com/books/esphome/page/uplift-desk-automation)
+
+The menu uses the [Figtree](https://github.com/erikdkennedy/figtree) typeface by Erik Kennedy, under the SIL Open Font License (`Resources/Fonts/OFL.txt`).
 
 Standbar is an independent project. It isn't affiliated with or endorsed by LINAK, IKEA, Jiecang, Uplift or any other desk maker, and it isn't LINAK's official "Desk Control" app. Brand names are used only to describe compatibility.
 

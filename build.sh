@@ -28,6 +28,7 @@ rm -rf "$BUILD"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Standbar"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp assets/icons/macos/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp -R Resources/Fonts "$APP/Contents/Resources/Fonts"   # Figtree (SIL Open Font License)
 
 echo "▸ Signing with: $SIGN_ID"
 if [[ "$SIGN_ID" == "-" ]]; then
